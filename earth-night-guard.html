@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地球裏側防衛線</title>
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none
+}
+
+button {
+    touch-action: manipulation
+}
+
+canvas {
+    touch-action: none
+}
+
+body {
+    margin: 0;
+    color: #dbfff0;
+    background: #05090e;
+    font: 16px system-ui, sans-serif;
+    overscroll-behavior: none
+}
+
+main {
+    height: 100dvh;
+    max-width: 560px;
+    margin: auto;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+    gap: 8px
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight:700
+}
+
+header span {
+    color:#8bffbd
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+    background: #12342e;
+    color: #caffdf;
+    border: 1px solid #56bb97;
+    border-radius: 6px;
+    padding: 7px 13px
+}
+
+.field {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid #315c58;
+    border-radius: 10px;
+    background:#030712
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    display: block
+}
+
+#cover {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: #03091166;
+    text-align: center;
+    padding:16px
+}
+
+#cover[hidden] {
+    display:none
+}
+
+.card {
+    background: #07121eea;
+    border: 1px solid #427c76;
+    border-radius: 12px;
+    padding:20px
+}
+
+.card h1 {
+    font-size: clamp(22px, 6vw, 36px);
+    margin:4px 0 12px
+}
+
+.card p {
+    font-size: 14px;
+    margin: 0 0 16px;
+    color: #c5e0e0
+}
+
+#stage-picker {
+    display: grid;
+    gap: 7px;
+    margin: 0 0 14px;
+    color: #c5e0e0;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 700
+}
+
+#stage-select {
+    width: 100%;
+    padding: 10px 12px;
+    color: #dbfff0;
+    background: #10202a;
+    border: 1px solid #56bb97;
+    border-radius: 8px;
+    font: inherit
+}
+
+#start {
+    background: #a1ffd0;
+    color: #062416;
+    font-weight: 800;
+    padding: 11px 20px
+}
+
+#pad {
+    position: relative;
+    height: clamp(72px, 13dvh, 105px);
+    touch-action: none;
+    display: grid;
+    place-items: center;
+    background: #10202a;
+    border: 1px solid #345661;
+    border-radius: 12px;
+    cursor: grab
+}
+
+.rail {
+    height: 9px;
+    width: min(68%, 220px);
+    border-radius: 20px;
+    background: #050c14;
+    box-shadow: 0 1px #406271
+}
+
+#knob {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    border: 2px solid #76bcb0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 30%, #438276, #163238 75%);
+    display: grid;
+    place-items: center;
+    color: #dbfff0;
+    pointer-events: none
+}
+
+#pad.active #knob {
+    border-color: #b0ffd6;
+    box-shadow: 0 0 18px #6dffb766
+}
+</style>
+<main>
+    <header>
+        <span id="hud">STAGE 1　得点 0000　残機 3</span>
+        <button id="sound" type="button" aria-pressed="true">音 ON</button>
+    </header>
+    <div class="field">
+        <canvas id="screen" aria-label="地球裏側防衛線のゲーム画面">
+        </canvas>
+        <div id="cover">
+            <div class="card">
+                <h1 id="title">地球裏側防衛線</h1>
+                <p id="prompt">地球の裏側から現れる編隊を迎え撃て</p>
+                <label id="stage-picker" for="stage-select">
+                    開始ステージ
+                    <select id="stage-select" aria-label="開始ステージ">
+                        <option value="1">ステージ 1</option>
+                        <option value="2">ステージ 2</option>
+                        <option value="3">ステージ 3</option>
+                        <option value="4">ステージ 4</option>
+                        <option value="5">ステージ 5</option>
+                        <option value="6">ステージ 6</option>
+                        <option value="7">ステージ 7</option>
+                        <option value="8">ステージ 8</option>
+                        <option value="9">ステージ 9</option>
+                    </select>
+                </label>
+                <button id="start" type="button">100円を入れる</button>
+            </div>
+        </div>
+    </div>
+    <div id="pad" aria-label="横移動ジョイスティック">
+        <div class="rail"></div>
+        <div id="knob">◀ ▶</div>
+    </div>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const canvas = byId('screen'),
+    ctx = canvas.getContext('2d');
+const backdrop = document.createElement('canvas'),
+    backdropCtx = backdrop.getContext('2d');
+const pad = byId('pad'),
+    knob = byId('knob'),
+    cover = byId('cover');
+const W = 360,
+    H = 520,
+    shipY = 468;
+const stageSpeeds = [.6, .8, 1, 1, 1, 1, 1, 1, 1];
+const finalStage = 9;
+const finalBossHealth = 50, finalBossHalfWidth = 106, finalBossHalfHeight = 40;
+const stormLanes = [-3, -2, -1, 0, 1, 2, 3];
+const diveStages = {
+    7: {count: 6, spacing: 56, launches: 1},
+    8: {count: 8, spacing: 42, launches: 2}
+};
+const wideDive = {center: 94, swing: 55, turns: 5};
+const tightDive = {center: 67, swing: 22, turns: 9};
+const diveInterval = 2,
+    formationReady = 2.8;
+const diveDuration = 4.3,
+    exitDuration = .95,
+    returnDelay = .45;
+const diveHomeY = 70,
+    diveEndY = 372,
+    diverHalfWidth = 19;
+const stageDrops = [16, 7, 7, 7, 7, 7];
+const bossPositions = {
+    4: [[180, 132]],
+    5: [[117, 132], [243, 132]],
+    6: [[91, 70], [269, 70], [180, 146], [91, 222], [269, 222]]
+};
+const bossHealth = 10,
+    bossHalfWidth = 52,
+    bossHalfHeight = 31;
+const bossLanes = [-34, 0, 34];
+const shotInterval = .105;
+const stickTravel = 42,
+    stickDeadZone = 2,
+    touchSpeed = 320;
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+const keys = new Set();
+let audio,
+    muted = false,
+    pointer = null,
+    origin = 0,
+    stick = 0;
+let state = 'ready',
+    stage = 1,
+    ship = W / 2,
+    score = 0,
+    lives = 3;
+let foes = [],
+    shots = [],
+    bolts = [],
+    shields = [];
+let formationSize = 0,
+    nextDiveAt = 0,
+    nextDiverSlot = 0;
+let elapsed = 0,
+    shotTimer = 0,
+    enemyTimer = 0,
+    beat = 0,
+    beatIndex = 0,
+    grace = 0,
+    direction = 1;
+let last = 0,
+    viewScale = 1;
+const stars = Array.from({
+    length: 125
+}, (_, i) => [(i * 173.37) % W, (i * i * 29.91) % H, i % 8 === 0 ? 1.4 : .65]);
+function tone(hz, end, duration, volume=0.04, type='square', delay=0) {
+    if (muted || !audio || audio.state !== 'running')
+        return;
+    const t = audio.currentTime + delay,
+        osc = audio.createOscillator(),
+        gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(hz, t);
+    osc.frequency.exponentialRampToValueAtTime(end, t + duration);
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(.001, t + duration);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + duration);
+}
+function bossExplosion() {
+    tone(133, 51, .34, .18, 'triangle');
+    tone(205, 84, .12, .08, 'sine');
+}
+function enableAudio() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio || muted)
+        return;
+    try {
+        audio ||= new Audio();
+        audio.resume().catch(() => {});
+    } catch {}
+}
+function updateHud() {
+    byId('hud').textContent = 'STAGE ' + stage + '　得点 ' + String(score).padStart(4, '0') + '　残機 ' + lives;
+}
+function centerStick() {
+    pointer = null;
+    stick = 0;
+    knob.style.transform = '';
+    pad.classList.remove('active');
+}
+function start() {
+    enableAudio();
+    tone(440, 1050, .22, .07, 'triangle');
+    stage = Number(byId('stage-select').value) || 1;
+    score = 0;
+    lives = 3;
+    state = 'playing';
+    cover.hidden = true;
+    setupStage();
+}
+function setupStage() {
+    centerStick();
+    keys.clear();
+    ship = W / 2;
+    elapsed = shotTimer = beat = beatIndex = grace = 0;
+    enemyTimer = .85;
+    direction = 1;
+    shots = [];
+    bolts = [];
+    foes = [];
+    shields = [];
+    const positions = bossPositions[stage] || [];
+    const dive = diveStages[stage];
+    if (stage === finalStage) {
+        foes.push({
+            isBoss: true,
+            isFinalBoss: true,
+            x: W / 2,
+            y: 120,
+            delay: .3,
+            hp: finalBossHealth,
+            fireTimer: .35,
+            volleys: 0
+        });
+    } else if (dive) {
+        nextDiveAt = 0;
+        nextDiverSlot = 0;
+        for (let slot = 0; slot < dive.count; slot++) {
+            const side = slot % 2 === 0 ? -1 : 1;
+            const distance = ((dive.count - 1) / 2 - Math.floor(slot / 2)) * dive.spacing;
+            const homeX = W / 2 + side * distance;
+            foes.push({
+                isDiver: true,
+                slot,
+                side,
+                homeX,
+                x: homeX,
+                y: diveHomeY,
+                diveState: 'waiting'
+            });
+        }
+    } else if (stage !== 6) {
+        for (let row = 0; row < 4; row++)
+            for (let col = 0; col < 7; col++) {
+                const x = 54 + col * 42;
+                if (row > 0 && row < 3 && positions.some(([bossX]) => Math.abs(bossX - x) < bossHalfWidth + 13))
+                    continue;
+                if (stage === 4 && row === 3 && col === 3)
+                    continue;
+                foes.push({
+                    x,
+                    y: 81 + row * 34,
+                    row,
+                    col,
+                    delay: (3 - row) * .21 + Math.abs(col - 3) * .13
+                });
+            }
+    }
+    const fireSpacing = stage === 6 ? .45 : .78;
+    positions.forEach(([x, y], i) => {
+        foes.push({
+            isBoss: true,
+            x,
+            y,
+            delay: .28 + i * .13,
+            hp: bossHealth,
+            fireTimer: 1.15 + i * fireSpacing
+        });
+    });
+    formationSize = foes.length;
+    for (const x of [70, 148, 226, 304])
+        for (let r = 0; r < 4; r++)
+            for (let c = 0; c < 8; c++) {
+                if ((r === 0 && (c === 0 || c === 7)) || (r === 3 && c >= 3 && c <= 4))
+                    continue;
+                shields.push({
+                    x: x - 20 + c * 5,
+                    y: 405 + r * 5
+                });
+            }
+    updateHud();
+}
+function finish(win, cueDelay=0) {
+    state = win ? 'won' : 'ended';
+    centerStick();
+    keys.clear();
+    if (win)
+        ship = W / 2;
+    byId('title').textContent = win ? '地球防衛成功' : 'ゲームオーバー';
+    byId('prompt').textContent = '得点 ' + score;
+    byId('start').textContent = 'もう一度 100円を入れる';
+    cover.hidden = false;
+    tone(win ? 370 : 140, win ? 960 : 50, .48, .07, 'triangle', cueDelay);
+}
+byId('start').onclick = start;
+byId('sound').onclick = () => {
+    muted = !muted;
+    byId('sound').textContent = muted ? '音 OFF' : '音 ON';
+    byId('sound').setAttribute('aria-pressed', String(!muted));
+    if (!muted)
+        enableAudio();
+};
+// Suppress native selection, drag previews, and the long-press menu in the game.
+const game = document.querySelector('main');
+for (const event of ['selectstart', 'dragstart', 'contextmenu']) {
+    game.addEventListener(event, e => e.preventDefault());
+}
+pad.addEventListener('pointerdown', e => {
+    if (state !== 'playing' || pointer !== null || e.button !== 0)
+        return;
+    e.preventDefault();
+    pointer = e.pointerId;
+    origin = e.clientX;
+    stick = 0;
+    pad.setPointerCapture(pointer);
+    pad.classList.add('active');
+    shotTimer = 0;
+});
+pad.addEventListener('pointermove', e => {
+    if (e.pointerId !== pointer)
+        return;
+    // Keep the neutral point within reach when the finger goes past full tilt.
+    origin = clamp(origin, e.clientX - stickTravel, e.clientX + stickTravel);
+    const offset = e.clientX - origin;
+    const tilt = Math.max(0, Math.abs(offset) - stickDeadZone) / (stickTravel - stickDeadZone);
+    stick = Math.sign(offset) * tilt;
+    knob.style.transform = 'translateX(' + stick * 56 + 'px)';
+});
+for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    pad.addEventListener(event, e => {
+        if (e.pointerId === pointer)
+            centerStick();
+    });
+for (const event of ['keydown', 'keyup'])
+    addEventListener(event, e => {
+        if (state !== 'playing' || !['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) || e.target.tagName === 'BUTTON')
+            return;
+        e.preventDefault();
+        if (event === 'keydown')
+            keys.add(e.code);
+        else
+            keys.delete(e.code);
+    });
+function suspendInput() {
+    centerStick();
+    keys.clear();
+    last = 0;
+}
+addEventListener('blur', suspendInput);
+document.addEventListener('visibilitychange', suspendInput);
+function hitShield(b) {
+    let hit = false;
+    shields = shields.filter(cell => {
+        const remove = Math.abs(cell.x + 2.5 - b.x) < 7 && Math.abs(cell.y + 2.5 - b.y) < 8;
+        hit ||= remove;
+        return !remove;
+    });
+    return hit;
+}
+function updateDivers(launches) {
+    if (elapsed >= nextDiveAt) {
+        const waiting = foes.filter(f => f.diveState === 'waiting');
+        for (let i = 0; i < launches && waiting.length; i++) {
+            const side = nextDiverSlot % 2 === 0 ? -1 : 1;
+            let index = waiting.findIndex(f => f.side === side && f.slot >= nextDiverSlot);
+            if (index < 0)
+                index = waiting.findIndex(f => f.side === side);
+            if (index < 0)
+                index = waiting.findIndex(f => f.slot >= nextDiverSlot);
+            const [next] = waiting.splice(Math.max(index, 0), 1);
+            next.diveState = 'attacking';
+            next.pattern = i === 0 ? wideDive : tightDive;
+            next.launchTime = nextDiveAt;
+            next.nextShot = .62;
+            nextDiverSlot = next.slot + 1;
+        }
+        nextDiveAt += diveInterval;
+    }
+    for (const f of foes) {
+        if (f.diveState === 'waiting')
+            continue;
+        const flightTime = elapsed - f.launchTime;
+        const {center, swing, turns} = f.pattern;
+        if (flightTime >= diveDuration + exitDuration + returnDelay) {
+            f.diveState = 'waiting';
+            f.x = f.homeX;
+            f.y = diveHomeY;
+        } else if (flightTime >= diveDuration + exitDuration) {
+            f.diveState = 'returning';
+        } else if (flightTime >= diveDuration) {
+            const exit = (flightTime - diveDuration) / exitDuration;
+            const start = center + swing * Math.cos(turns * Math.PI);
+            const end = W / 2 + diverHalfWidth + 4;
+            f.x = W / 2 + f.side * (start + (end - start) * exit);
+            f.y = diveEndY + 24 * exit;
+        } else {
+            const progress = flightTime / diveDuration;
+            const distance = center + swing * Math.cos(progress * turns * Math.PI);
+            const zigzag = W / 2 + f.side * distance;
+            const departure = clamp(progress / .15, 0, 1);
+            f.x = f.homeX + (zigzag - f.homeX) * departure;
+            f.y = diveHomeY + (diveEndY - diveHomeY) * progress;
+            if (flightTime >= f.nextShot) {
+                bolts.push({
+                    x: f.x,
+                    y: f.y + 12
+                });
+                f.nextShot += .88;
+            }
+        }
+    }
+}
+function updateFinalBoss(boss, dt, battleTime) {
+    boss.x = W / 2 + 48 * Math.sin(battleTime * .82);
+    boss.fireTimer -= dt;
+    if (boss.fireTimer > 0)
+        return;
+
+    const sweep = 44 * Math.sin(boss.volleys * 1.15 + .6);
+    for (const lane of stormLanes) {
+        bolts.push({
+            x: boss.x + lane * 24,
+            y: boss.y + finalBossHalfHeight,
+            vx: sweep + lane * 14,
+            vy: 218,
+            stormShot: true
+        });
+    }
+    boss.volleys++;
+    boss.fireTimer += boss.volleys % 3 === 0 ? .88 : .41;
+    tone(108, 73, .14, .045, 'triangle');
+}
+function update(dt) {
+    elapsed += dt;
+    grace -= dt;
+    const keyboardAxis = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
+    const shipSpeed = pointer !== null ? stick * touchSpeed : keyboardAxis * 265;
+    ship = clamp(ship + shipSpeed * dt, 16, W - 16);
+    if (pointer !== null || keys.has('Space')) {
+        shotTimer -= dt;
+        if (shotTimer <= 0) {
+            shots.push({
+                x: ship,
+                y: shipY - 14
+            });
+            shotTimer += shotInterval;
+            tone(520, 245, .09, .035);
+        }
+    } else {
+        shotTimer = 0;
+    }
+    const formationTime = elapsed * stageSpeeds[stage - 1];
+    const dive = diveStages[stage];
+    if (dive)
+        updateDivers(dive.launches);
+    else if (stage === finalStage) {
+        if (formationTime >= formationReady)
+            updateFinalBoss(foes[0], dt, formationTime - formationReady);
+    } else if (formationTime >= formationReady && foes.length) {
+        const speed = (31 + (formationSize - foes.length) * 4.7) * stageSpeeds[stage - 1];
+        const dx = direction * speed * dt;
+        if (foes.some(f => {
+            const margin = f.isBoss ? bossHalfWidth + 5 : 18;
+            return f.x + dx < margin || f.x + dx > W - margin;
+        })) {
+            direction *= -1;
+            for (const f of foes)
+                f.y += stageDrops[stage - 1];
+        } else
+            for (const f of foes)
+                f.x += dx;
+        beat -= dt;
+        if (beat <= 0) {
+            tone([95, 83, 72, 63][beatIndex++ % 4], 57, .10, .033, 'triangle');
+            beat = .14 + foes.length * .014;
+        }
+        enemyTimer -= dt;
+        if (enemyTimer <= 0) {
+            const front = foes.filter(f => !f.isBoss && !foes.some(other => other.col === f.col && other.row > f.row));
+            if (front.length) {
+                const f = front[Math.floor(Math.random() * front.length)];
+                bolts.push({
+                    x: f.x,
+                    y: f.y + 10
+                });
+            }
+            enemyTimer = .36 + foes.length * .023 + Math.random() * .27;
+        }
+        for (const f of foes) {
+            if (!f.isBoss)
+                continue;
+            f.fireTimer -= dt;
+            if (f.fireTimer <= 0) {
+                for (const offset of bossLanes)
+                    bolts.push({
+                        x: f.x + offset,
+                        y: f.y + bossHalfHeight,
+                        bossShot: true
+                    });
+                f.fireTimer = stage === 6 ? 2.6 : 1.55;
+            }
+        }
+        if (foes.some(f => f.y + (f.isBoss ? bossHalfHeight - 10 : 0) >= shipY - 24)) {
+            finish(false);
+            return;
+        }
+    }
+    let cueDelay = 0;
+    shots = shots.filter(b => {
+        b.y -= 345 * dt;
+        if (b.y < 0 || hitShield(b))
+            return false;
+        if (!dive && formationTime < formationReady)
+            return true;
+        const i = foes.findIndex(f => {
+            if (f.isDiver)
+                return f.diveState === 'attacking' && Math.abs(f.x - b.x) < diverHalfWidth && Math.abs(f.y - b.y) < 12;
+            if (f.isFinalBoss)
+                return Math.abs(f.x - b.x) < finalBossHalfWidth && Math.abs(f.y - b.y) < finalBossHalfHeight;
+            return Math.abs(f.x - b.x) < (f.isBoss ? bossHalfWidth : 13)
+                && Math.abs(f.y - b.y) < (f.isBoss ? bossHalfHeight : 11);
+        });
+        if (i < 0)
+            return true;
+        const hit = foes[i];
+        if (hit.isBoss) {
+            hit.hp--;
+            if (hit.hp > 0) {
+                tone(125, 94, .07, .035, 'triangle');
+                return false;
+            }
+            score += hit.isFinalBoss ? 1000 : 250;
+            bossExplosion();
+            cueDelay = .25;
+        } else {
+            score += hit.isDiver ? 80 : 40 - hit.row * 10;
+            tone(170, 78, .14, .052, 'sawtooth');
+        }
+        foes.splice(i, 1);
+        updateHud();
+        return false;
+    });
+    if (foes.length === 0) {
+        if (stage === stageSpeeds.length)
+            finish(true, cueDelay);
+        else {
+            stage++;
+            setupStage();
+            tone(370, 960, .36, .07, 'triangle', cueDelay);
+        }
+        return;
+    }
+    bolts = bolts.filter(b => {
+        b.x += (b.vx ?? 0) * dt;
+        b.y += (b.vy ?? 190) * dt;
+        if (b.y > H || b.x < -4 || b.x > W + 4 || hitShield(b))
+            return false;
+        if (grace <= 0 && Math.abs(b.x - ship) < 14 && Math.abs(b.y - shipY) < 10) {
+            lives--;
+            grace = 1.2;
+            updateHud();
+            tone(94, 44, .29, .085, 'sawtooth');
+            return false;
+        }
+        return true;
+    });
+    if (lives <= 0)
+        finish(false);
+}
+function polygon(points, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const p of points.slice(1))
+        ctx.lineTo(...p);
+    ctx.closePath();
+    ctx.fill();
+}
+function drawFinalBoss(boss) {
+    polygon([[-106, 20], [-100, -6], [-77, -18], [-50, -15], [-33, -39],
+        [33, -39], [50, -15], [77, -18], [100, -6], [106, 20], [82, 37],
+        [39, 32], [23, 38], [-23, 38], [-39, 32], [-82, 37]], '#ee8c77');
+    polygon([[-96, 16], [-90, 0], [-68, -12], [-44, -9], [-27, -31],
+        [27, -31], [44, -9], [68, -12], [90, 0], [96, 16], [77, 28],
+        [35, 23], [-35, 23], [-77, 28]], '#59304e');
+    ctx.fillStyle = '#25132d';
+    ctx.fillRect(-54, -5, 108, 8);
+    ctx.fillStyle = '#ffbf88';
+    ctx.fillRect(-52, -3, 104 * boss.hp / finalBossHealth, 4);
+    ctx.fillStyle = '#ffe3cb';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 13px system-ui';
+    ctx.fillText(boss.hp + ' / ' + finalBossHealth, 0, -11);
+    ctx.fillStyle = boss.fireTimer < .15 ? '#fff0af' : '#bd5c6a';
+    for (const lane of stormLanes)
+        ctx.fillRect(lane * 24 - 4, 26, 8, 7);
+}
+function drawBoss(boss) {
+    polygon([[-52, 10], [-46, -11], [-22, -17], [-13, -29], [13, -29], [22, -17], [46, -11],
+    [52, 10], [39, 24], [29, 24], [20, 16], [10, 28], [-10, 28], [-20, 16], [-29, 24], [-39, 24]], '#f38e64');
+    polygon([[-45, 8], [-38, -8], [-18, -12], [-10, -22], [10, -22], [18, -12], [38, -8], [45, 8],
+    [28, 17], [0, 12], [-28, 17]], '#702e64');
+    ctx.fillStyle = '#25132d';
+    ctx.fillRect(-25, -9, 50, 6);
+    ctx.fillStyle = '#ffd18c';
+    ctx.fillRect(-24, -8, 48 * boss.hp / bossHealth, 4);
+    ctx.fillStyle = boss.fireTimer < .32 ? '#fff1bd' : '#b24669';
+    for (const x of bossLanes)
+        ctx.fillRect(x - 4, x === 0 ? 22 : 18, 8, 6);
+}
+function renderBackdrop(w, h) {
+    backdrop.width = w;
+    backdrop.height = h;
+    backdropCtx.fillStyle = '#030712';
+    backdropCtx.fillRect(0, 0, w, h);
+    backdropCtx.setTransform(viewScale, 0, 0, viewScale, (w - W * viewScale) / 2, (h - H * viewScale) / 2);
+    backdropCtx.beginPath();
+    backdropCtx.rect(0, 0, W, H);
+    backdropCtx.clip();
+    const sky = backdropCtx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#030711');
+    sky.addColorStop(1, '#12283b');
+    backdropCtx.fillStyle = sky;
+    backdropCtx.fillRect(0, 0, W, H);
+    for (const [x, y, r] of stars) {
+        backdropCtx.fillStyle = r > 1 ? '#bddcff' : '#58758c';
+        backdropCtx.fillRect(x, y, r, r);
+    }
+    const earth = backdropCtx.createRadialGradient(170, 450, 10, 180, 825, 360);
+    earth.addColorStop(0, '#70b0b5');
+    earth.addColorStop(.4, '#1f5774');
+    earth.addColorStop(.73, '#122c46');
+    earth.addColorStop(1, '#071321');
+    backdropCtx.save();
+    backdropCtx.shadowColor = '#5bc8e7';
+    backdropCtx.shadowBlur = 19;
+    backdropCtx.fillStyle = earth;
+    backdropCtx.strokeStyle = '#81d3df';
+    backdropCtx.lineWidth = 2;
+    backdropCtx.beginPath();
+    backdropCtx.arc(180, 834, 348, 0, Math.PI * 2);
+    backdropCtx.fill();
+    backdropCtx.stroke();
+    backdropCtx.restore();
+}
+function draw() {
+    const w = canvas.width,
+        h = canvas.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(backdrop, 0, 0);
+    ctx.setTransform(viewScale, 0, 0, viewScale, (w - W * viewScale) / 2, (h - H * viewScale) / 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.clip();
+    for (const cell of shields) {
+        ctx.fillStyle = '#4fb693';
+        ctx.fillRect(cell.x, cell.y, 4.5, 4.5);
+    }
+    const formationTime = elapsed * stageSpeeds[stage - 1];
+    for (const f of foes) {
+        if (f.diveState === 'returning')
+            continue;
+        const u = f.isDiver ? 1 : clamp((formationTime - f.delay - .2) / (2.35 - f.delay), 0, 1);
+        if (!u)
+            continue;
+        const k = 1 - (1 - u) ** 2,
+            x = 180 + (f.x - 180) * k,
+            y = 526 + (f.y - 526) * k;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(.23 + .77 * k, .23 + .77 * k);
+        if (f.isFinalBoss)
+            drawFinalBoss(f);
+        else if (f.isBoss)
+            drawBoss(f);
+        else if (f.isDiver) {
+            polygon([[-19, -5], [-11, -9], [-5, -5], [0, -11], [5, -5], [11, -9], [19, -5], [13, 5], [5, 9], [0, 12], [-5, 9], [-13, 5]],
+            f.diveState === 'waiting' ? '#768fb1' : '#ffb46f');
+            ctx.fillStyle = '#1b2745';
+            ctx.fillRect(-5, -4, 10, 5);
+        } else {
+            polygon([[-13, 1], [-9, -7], [-4, -4], [0, -9], [4, -4], [9, -7], [13, 1], [6, 8], [0, 4], [-6, 8]], ['#ffae80', '#e997e7', '#adadff', '#73dacd'][f.row]);
+            ctx.fillStyle = '#081126';
+            ctx.fillRect(-4, -2, 8, 3);
+        }
+        ctx.restore();
+    }
+    ctx.fillStyle = '#adffd5';
+    for (const b of shots)
+        ctx.fillRect(b.x - 1.5, b.y - 7, 3, 12);
+    for (const b of bolts) {
+        ctx.fillStyle = b.stormShot ? '#ffdb79' : b.bossShot ? '#ffdc9e' : '#ff9e87';
+        ctx.fillRect(b.x - 2, b.y - 4, 4, 11);
+    }
+    if (state === 'won' || (state === 'playing' && (grace <= 0 || Math.floor(grace * 13) % 2 === 0))) {
+        ctx.save();
+        ctx.translate(ship, shipY);
+        polygon([[0, -13], [5, -6], [7, 2], [15, 8], [15, 12], [4, 9], [0, 12], [-4, 9], [-15, 12], [-15, 8], [-7, 2], [-5, -6]], '#d5fbed');
+        polygon([[0, -7], [3, 1], [0, 5], [-3, 1]], '#42bda9');
+        ctx.restore();
+    }
+    if (state === 'playing' && formationTime < formationReady) {
+        ctx.fillStyle = '#c9f0ee';
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 15px system-ui';
+        ctx.fillText(stage === 1 ? '地平線の向こうに反応あり' : 'STAGE ' + (stage - 1) + ' CLEAR', 180, 39);
+    }
+    ctx.restore();
+}
+new ResizeObserver(() => {
+    const rect = canvas.getBoundingClientRect(),
+        dpr = Math.min(3, window.devicePixelRatio || 1);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    viewScale = Math.min(canvas.width / W, canvas.height / H);
+    if (viewScale > 0)
+        renderBackdrop(canvas.width, canvas.height);
+}).observe(canvas);
+function frame(now) {
+    const dt = last ? Math.min(.035, (now - last) / 1000) : 0;
+    last = now;
+    if (state === 'playing' && !document.hidden)
+        update(dt);
+    if (canvas.width && canvas.height)
+        draw();
+    requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
