@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef6f3">
+<title>英文組み立て練習</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;font-family:system-ui,sans-serif;background:#eef6f3;color:#153d37}
+body{margin:0}
+main{max-width:720px;margin:auto;padding:clamp(12px,3vw,24px);padding-bottom:calc(57px + env(safe-area-inset-bottom))}
+header,.line,.progress,.actions{display:flex;align-items:center;gap:8px}
+header{flex-wrap:wrap}
+h1{font-size:clamp(18px,4.5vw,26px);margin:0;flex:1 0 auto}
+.brand{display:inline-grid;place-items:center;background:#087865;color:white;border-radius:9px;width:34px;height:34px;margin-right:7px}
+button,select{font:inherit;color:inherit;min-height:44px;border:1px solid #bdd7cf;border-radius:12px;background:#fff;font-weight:700;touch-action:manipulation}
+button{cursor:pointer;padding:4px 9px}
+button:disabled{cursor:default;color:#61766f}
+button:focus-visible,select:focus-visible{outline:3px solid #087865;outline-offset:2px}
+select{flex:1;min-width:0;padding:4px 8px}
+.progress{margin:12px 0;font-weight:750}
+progress{flex:1;height:10px;appearance:none;border:0;border-radius:20px;background:#d7e6e0;overflow:hidden}
+progress::-webkit-progress-bar{background:#d7e6e0}
+progress::-webkit-progress-value{background:#55b89d}
+progress::-moz-progress-bar{background:#55b89d}
+.prompt,.answer,.result{border-radius:16px;padding:clamp(10px,3vw,18px);margin-bottom:10px}
+.prompt{background:#c5f2df}
+.label{color:#146b5d;font-weight:800;font-size:.875rem;margin:0 0 5px}
+.prompt p:last-child{font-size:clamp(18px,4.8vw,25px);font-weight:800;margin:4px 0}
+.answer,.result{background:white;border:2px solid #cfe1da}
+.line .label{margin:0 auto 0 0}
+.line button{border:0;color:#146b5d;font-size:.875rem}
+.line button:disabled{color:#61766f}
+#sentence{min-height:48px;margin:4px 0 0;font-size:clamp(16px,4.5vw,23px);font-weight:700;overflow-wrap:anywhere}
+.placeholder,#status{color:#4b665e}
+#status{margin:8px 0;text-align:center;font-size:.875rem;min-height:1.4em}
+#status[data-state="wrong"]{color:#a22d38}
+#status[data-state="right"]{color:#08705d}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{min-height:clamp(44px,8.2svh,70px);padding:5px 2px;background:#a7e9ce;border-color:#74cdb0;box-shadow:inset 0 -4px #61b79c;font-size:clamp(14px,3.75vw,23px);overflow-wrap:anywhere;line-height:1.15}
+.tile.end{background:#ffecad;border-color:#eacc72;box-shadow:inset 0 -4px #dbc06b;color:#66460d}
+.tile:disabled,.tile.blank{background:#dbe5e1;border-color:#dbe5e1;box-shadow:inset 0 -4px #cdd9d4;color:#536b63}
+.tile:active:not(:disabled){transform:translateY(2px)}
+.actions button{flex:1;font-size:.875rem}
+#revealed{padding:10px;background:#fff;border-radius:10px;overflow-wrap:anywhere}
+.result{text-align:center;margin-top:22px;padding:28px 12px}
+.result button{background:#a7e9ce}
+#petals{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.petal{position:absolute;left:50%;top:50%;width:10px;height:15px;border-radius:75% 25% 65% 35%;background:var(--color);animation:petal var(--duration) ease-in-out forwards}
+@keyframes petal{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}32%{transform:translate(var(--peak-x),var(--peak-y)) rotate(180deg);opacity:1}100%{transform:translate(var(--end-x),55vh) rotate(560deg);opacity:0}}
+@media(max-height:740px) and (max-width:550px){.tile{min-height:44px}.progress{margin:7px 0}.prompt,.answer{padding:9px}.grid{gap:6px}}
+.school-link{display:inline-flex;align-items:center;min-height:44px;margin-bottom:4px;color:#146b5d;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<a class="school-link" href="./#study-room">自習室に戻る</a>
+<header><h1><span class="brand" aria-hidden="true">▤</span>英文組み立て練習</h1><select id="unit" aria-label="出題単元"></select><button id="sound" type="button" aria-pressed="true">効果音 ON</button></header>
+<div class="progress"><span id="count"></span><progress id="progress" aria-label="進捗"></progress></div>
+<section id="practice" aria-label="練習">
+<div class="prompt"><p class="label">日本語</p><p id="prompt"></p></div>
+<div class="answer"><div class="line"><p class="label">英文</p><button id="undo" type="button">1語戻す</button><button id="clear" type="button">全消去</button></div><p id="sentence" lang="en"></p></div>
+<p class="label" id="tiles-label">英単語と記号</p><div id="grid" class="grid" role="group" aria-labelledby="tiles-label"></div>
+<p id="status" role="status"></p>
+<div class="actions"><button id="listen" type="button">聞く</button><button id="reveal" type="button">聞く＋見る</button><button id="hide" type="button">隠す</button></div>
+<p id="revealed" lang="en" hidden></p>
+</section>
+<section id="result" class="result" hidden><h2 id="result-title" tabindex="-1">全問正解！</h2><p id="result-text"></p><button id="restart" type="button">もう一度練習する</button></section>
+</main>
+<div id="petals" aria-hidden="true"></div>
+<script>
+'use strict';
+const units = [
+['be動詞', [
+['私の兄は高校生です。','My older brother is a high school student.'],
+['彼女は私の先生です。','She is my teacher.'],
+['あなたは眠いですか。','Are you sleepy?'],
+['それらは新しくありません。','They are not new.']]],
+['一般動詞', [
+['私は毎朝牛乳を飲みます。','I drink milk every morning.'],
+['彼は放課後にサッカーをします。','He plays soccer after school.'],
+['あなたは音楽が好きですか。','Do you like music?'],
+['彼女はテレビを見ません。','She does not watch TV.']]],
+['疑問詞', [
+['あなたはどこに住んでいますか。','Where do you live?'],
+['これはだれのかばんですか。','Whose bag is this?'],
+['彼らはいつ勉強しますか。','When do they study?'],
+['彼はなぜ悲しいのですか。','Why is he sad?']]],
+['過去形', [
+['私は昨日図書館に行きました。','I went to the library yesterday.'],
+['彼女は昨夜夕食を作りました。','She cooked dinner last night.'],
+['あなたはその映画を見ましたか。','Did you see the movie?'],
+['彼らはその答えを知りませんでした。','They did not know the answer.']]],
+['現在進行形', [
+['私は今、本を読んでいます。','I am reading a book now.'],
+['彼らは公園で走っています。','They are running in the park.'],
+['彼は今、寝ていますか。','Is he sleeping now?'],
+['あなたは何を作っていますか。','What are you making?']]],
+['助動詞', [
+['私は速く泳げます。','I can swim fast.'],
+['窓を開けてくれますか。','Could you open the window?'],
+['あなたはここで待たなければなりません。','You must wait here.'],
+['私たちは今出発したほうがいいです。','We should leave now.'],
+['私があなたを手伝います。','I will help you.'],
+['ここに座ってもいいですか。','May I sit here?']]],
+['命令文・感嘆文', [
+['ゆっくり話してください。','Please speak slowly.'],
+['ここで走らないでください。','Do not run here.'],
+['なんて美しい花でしょう。','What a beautiful flower!'],
+['彼女はなんて速く走るのでしょう。','How fast she runs!']]],
+['不定詞', [
+['私は英語を学びたいです。','I want to learn English.'],
+['彼は何か飲むものが必要です。','He needs something to drink.'],
+['私たちは友人に会うために駅に行きました。','We went to the station to meet our friend.'],
+['この本は読みやすいです。','This book is easy to read.']]],
+['比較', [
+['トムはケンより背が高いです。','Tom is taller than Ken.'],
+['この問題はあの問題より難しいです。','This question is harder than that one.'],
+['彼女はクラスで一番速い走者です。','She is the fastest runner in her class.'],
+['私の犬はあなたの犬と同じくらい大きいです。','My dog is as big as yours.']]],
+['受動態', [
+['英語は多くの国で話されています。','English is spoken in many countries.'],
+['この橋は十年前に建てられました。','This bridge was built ten years ago.'],
+['その手紙はメアリーによって書かれました。','The letter was written by Mary.'],
+['この部屋は毎日掃除されますか。','Is this room cleaned every day?']]],
+['現在完了', [
+['私は宿題を終えました。','I have finished my homework.'],
+['彼女は三年間ここに住んでいます。','She has lived here for three years.'],
+['あなたは今までに京都を訪れたことがありますか。','Have you ever visited Kyoto?'],
+['彼らはまだ昼食を食べていません。','They have not eaten lunch yet.']]],
+['関係代名詞', [
+['あれはピアノを弾く少年です。','That is the boy who plays the piano.'],
+['これは私が昨日買った本です。','This is the book that I bought yesterday.'],
+['私はフランス語を話す女性を知っています。','I know a woman who speaks French.'],
+['彼は私が欲しかったカメラを見つけました。','He found the camera that I wanted.'],
+['これは私の父が作った机です。','This is the desk which my father made.']]],
+['未来表現（be going to）', [
+['私は明日テニスをする予定です。','I am going to play tennis tomorrow.'],
+['彼女は来週京都を訪れる予定です。','She is going to visit Kyoto next week.'],
+['あなたは今夜何をする予定ですか。','What are you going to do tonight?'],
+['私たちはこの夏は旅行しない予定です。','We are not going to travel this summer.']]],
+['動名詞', [
+['私は音楽を聞くことを楽しんでいます。','I enjoy listening to music.'],
+['彼女は昼食後にその本を読み終えました。','She finished reading the book after lunch.'],
+['泳ぐことは楽しいです。','Swimming is fun.'],
+['あなたは英語を話すのが得意ですか。','Are you good at speaking English?']]],
+['分詞の形容詞的用法', [
+['あの眠っている猫を見てください。','Look at that sleeping cat.'],
+['あれは壊れた時計です。','That is a broken clock.'],
+['窓のそばに座っている少年は私の弟です。','The boy sitting by the window is my younger brother.'],
+['これは日本で作られたバッグです。','This is a bag made in Japan.']]],
+['間接疑問文', [
+['彼女がどこに住んでいるか知っていますか。','Do you know where she lives?'],
+['私はその店が何時に開くか知りません。','I do not know what time the store opens.'],
+['駅がどこにあるか教えてください。','Please tell me where the station is.'],
+['私はなぜ彼が遅れたのか知っています。','I know why he was late.']]],
+['現在完了進行形', [
+['私は二時間ずっと英語を勉強しています。','I have been studying English for two hours.'],
+['彼女は朝からずっと働いています。','She has been working since this morning.'],
+['あなたはどのくらいの間待っていますか。','How long have you been waiting?'],
+['正午からずっと雨が降っています。','It has been raining since noon.']]],
+['原形不定詞（make・let・help）', [
+['その歌は私を笑顔にします。','That song makes me smile.'],
+['母は私を公園に行かせてくれました。','My mother let me go to the park.'],
+['ケンは私が自転車を直すのを手伝ってくれました。','Ken helped me fix my bike.'],
+['その映画は私たちを泣かせました。','The movie made us cry.']]],
+['仮定法', [
+['もし私が鳥なら、あなたのところへ飛んでいくのに。','If I were a bird, I would fly to you.'],
+['もっと時間があれば、あなたを手伝うのに。','If I had more time, I would help you.'],
+['ピアノが弾けたらいいのに。','I wish I could play the piano.'],
+['ここにいられたらいいのに。','I wish I could stay here.']]],
+['形容詞＋that節', [
+['ここに来てくれてうれしいです。','I am glad that you are here.'],
+['彼が無事なので、彼女は安心しています。','She is relieved that he is safe.'],
+['彼が私の名前を知っていることに驚いています。','I am surprised that he knows my name.'],
+['きっとあなたならできると私は思います。','I am sure that you can do it.']]],
+['コンマの位置', [
+['はい、私は泳げます。','Yes, I can swim.'],
+['ケン、窓を開けてくれますか。','Ken, can you open the window?'],
+['雨が降ったら、家にいます。','If it rains, I will stay home.'],
+['はい、トム、あなたの言うとおりです。','Yes, Tom, you are right.']]]
+];
+
+const get = id => document.getElementById(id);
+const unit = get('unit');
+const sound = get('sound');
+const grid = get('grid');
+const status = get('status');
+const isEnd = token => /^[.?!]$/.test(token);
+const tokenize = sentence => sentence.match(/[^\s,.?!]+|[,.?!]/g) ?? [];
+const format = tokens => tokens.join(' ').replace(/\s+([,.?!])/g, '$1');
+const matches = (tokens, target) =>
+  tokens.length === target.length && tokens.every((token, index) => token === target[index]);
+
+function shuffle(items) {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[other]] = [copy[other], copy[index]];
+  }
+  return copy;
+}
+
+for (const [index, [name]] of units.entries()) unit.add(new Option(name, index));
+const allQuestions = units.flatMap(([, questions]) => questions);
+unit.add(new Option(`全単元ランダム（${allQuestions.length}問）`, 'all'));
+
+let deck = [], question = 0, correct = 0;
+let target = [], tiles = [], picked = [];
+let locked = false, transition, petalTimer;
+let effects = true, audio;
+
+function playEffect(success) {
+  if (!effects) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audio ??= new Audio();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const start = audio.currentTime;
+    const notes = success ? [523.25, 659.25, 783.99] : [138, 106];
+    notes.forEach((frequency, index) => {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const time = start + index * .075;
+      oscillator.type = success ? 'sine' : 'triangle';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(.0001, time);
+      gain.gain.exponentialRampToValueAtTime(.18, time + .012);
+      gain.gain.exponentialRampToValueAtTime(.0001, time + .16);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(time);
+      oscillator.stop(time + .17);
+    });
+  } catch {
+    // Keep the exercise usable when audio is unavailable.
+  }
+}
+
+function speak() {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    showStatus('このブラウザーでは読み上げを利用できません。');
+    return;
+  }
+  const speech = new SpeechSynthesisUtterance(deck[question][1]);
+  speech.lang = 'en-US';
+  speech.rate = .88;
+  speech.onerror = event => {
+    if (!['canceled', 'interrupted'].includes(event.error) && !locked) {
+      showStatus('英文を読み上げられませんでした。');
+    }
+  };
+  speechSynthesis.cancel();
+  speechSynthesis.speak(speech);
+}
+
+function showStatus(message = '最後に黄色の文末記号を押して判定', state = '') {
+  status.dataset.state = state;
+  status.textContent = message;
+}
+
+function hideAnswer() {
+  get('revealed').hidden = true;
+  get('hide').disabled = true;
+}
+
+function renderAnswer() {
+  const sentence = get('sentence');
+  sentence.classList.toggle('placeholder', picked.length === 0);
+  sentence.lang = picked.length ? 'en' : 'ja';
+  sentence.textContent = picked.length ? format(picked.map(index => tiles[index])) : '単語をタップして英文を作ろう';
+  get('undo').disabled = get('clear').disabled = locked || !picked.length;
+  for (const tile of grid.querySelectorAll('button')) {
+    tile.disabled = locked || picked.includes(Number(tile.dataset.index));
+  }
+}
+
+function showQuestion() {
+  locked = false;
+  picked = [];
+  const [japanese, english] = deck[question];
+  target = tokenize(english);
+  tiles = shuffle(target);
+  get('prompt').textContent = japanese;
+  get('revealed').textContent = english;
+  hideAnswer();
+  get('count').textContent = `${question + 1} / ${deck.length}`;
+  get('progress').value = correct;
+  grid.replaceChildren(...Array.from({ length: 16 }, (_, index) => {
+    const token = tiles[index];
+    const tile = document.createElement(token ? 'button' : 'span');
+    tile.className = 'tile';
+    if (!token) {
+      tile.classList.add('blank');
+      tile.setAttribute('aria-hidden', 'true');
+      return tile;
+    }
+    tile.type = 'button';
+    tile.dataset.index = index;
+    tile.lang = 'en';
+    tile.textContent = token;
+    if (isEnd(token)) tile.classList.add('end');
+    return tile;
+  }));
+  showStatus();
+  renderAnswer();
+}
+
+function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#f17c9b', '#f4a4bd', '#ffbdd3', '#fff1bc'];
+  const petals = Array.from({ length: 38 }, (_, index) => {
+    const petal = document.createElement('span');
+    const spread = Math.random() * 94 - 47;
+    petal.className = 'petal';
+    petal.style.setProperty('--color', colors[index % colors.length]);
+    petal.style.setProperty('--peak-x', `${spread * .55}vw`);
+    petal.style.setProperty('--peak-y', `-${18 + Math.random() * 30}vh`);
+    petal.style.setProperty('--end-x', `${spread}vw`);
+    petal.style.setProperty('--duration', `${1.45 + Math.random() * .75}s`);
+    return petal;
+  });
+  get('petals').replaceChildren(...petals);
+  petalTimer = setTimeout(() => get('petals').replaceChildren(), 2300);
+}
+
+function finish() {
+  get('practice').hidden = true;
+  get('result').hidden = false;
+  get('result-text').textContent = `${correct}問すべて解けました。`;
+  get('result-title').focus();
+  celebrate();
+}
+
+function submit() {
+  locked = true;
+  const success = matches(picked.map(index => tiles[index]), target);
+  renderAnswer();
+  playEffect(success);
+  if (success) {
+    correct++;
+    get('progress').value = correct;
+    showStatus('正解！', 'right');
+    transition = setTimeout(() => {
+      window.speechSynthesis?.cancel();
+      question++;
+      if (question === deck.length) finish();
+      else showQuestion();
+    }, 550);
+  } else {
+    showStatus('もう一度ならべてみよう', 'wrong');
+    transition = setTimeout(() => {
+      picked = [];
+      locked = false;
+      renderAnswer();
+    }, 480);
+  }
+}
+
+function start() {
+  clearTimeout(transition);
+  clearTimeout(petalTimer);
+  window.speechSynthesis?.cancel();
+  get('petals').replaceChildren();
+  deck = unit.value === 'all' ? shuffle(allQuestions) : units[Number(unit.value)][1];
+  question = correct = 0;
+  get('progress').max = deck.length;
+  get('result').hidden = true;
+  get('practice').hidden = false;
+  showQuestion();
+}
+
+grid.addEventListener('click', event => {
+  const button = event.target.closest('button[data-index]');
+  if (!button || button.disabled || locked) return;
+  const index = Number(button.dataset.index);
+  picked.push(index);
+  if (isEnd(tiles[index])) submit();
+  else {
+    showStatus();
+    renderAnswer();
+  }
+});
+get('undo').onclick = () => { picked.pop(); renderAnswer(); };
+get('clear').onclick = () => { picked = []; renderAnswer(); };
+get('listen').onclick = () => { if (!locked) speak(); };
+get('reveal').onclick = () => {
+  if (locked) return;
+  get('revealed').hidden = false;
+  get('hide').disabled = false;
+  speak();
+};
+get('hide').onclick = hideAnswer;
+get('restart').onclick = () => { start(); unit.focus(); };
+unit.onchange = start;
+sound.onclick = () => {
+  effects = !effects;
+  sound.textContent = `効果音 ${effects ? 'ON' : 'OFF'}`;
+  sound.setAttribute('aria-pressed', effects);
+};
+start();
+</script>
+</body>
+</html>
