@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef6f3">
+<title>マイ英文組み立て</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;font-family:system-ui,sans-serif;background:#eef6f3;color:#153d37}
+body{margin:0}
+main{max-width:720px;margin:auto;padding:clamp(12px,3vw,24px);padding-bottom:calc(57px + env(safe-area-inset-bottom))}
+header,.line,.progress,.actions{display:flex;align-items:center;gap:8px}
+header{flex-wrap:wrap}
+h1{font-size:clamp(18px,4.5vw,26px);margin:0;flex:1 0 auto}
+.brand{display:inline-grid;place-items:center;background:#087865;color:white;border-radius:9px;width:34px;height:34px;margin-right:7px}
+button,select{font:inherit;color:inherit;min-height:44px;border:1px solid #bdd7cf;border-radius:12px;background:#fff;font-weight:700;touch-action:manipulation}
+button{cursor:pointer;padding:4px 9px}
+button:disabled{cursor:default;color:#61766f}
+button:focus-visible,select:focus-visible{outline:3px solid #087865;outline-offset:2px}
+select{flex:1;min-width:0;padding:4px 8px}
+.progress{margin:12px 0;font-weight:750}
+progress{flex:1;height:10px;appearance:none;border:0;border-radius:20px;background:#d7e6e0;overflow:hidden}
+progress::-webkit-progress-bar{background:#d7e6e0}
+progress::-webkit-progress-value{background:#55b89d}
+progress::-moz-progress-bar{background:#55b89d}
+.prompt,.answer,.result{border-radius:16px;padding:clamp(10px,3vw,18px);margin-bottom:10px}
+.prompt{background:#c5f2df}
+.label{color:#146b5d;font-weight:800;font-size:.875rem;margin:0 0 5px}
+.prompt p:last-child{font-size:clamp(18px,4.8vw,25px);font-weight:800;margin:4px 0}
+.answer,.result{background:white;border:2px solid #cfe1da}
+.line .label{margin:0 auto 0 0}
+.line button{border:0;color:#146b5d;font-size:.875rem}
+.line button:disabled{color:#61766f}
+#sentence{min-height:48px;margin:4px 0 0;font-size:clamp(16px,4.5vw,23px);font-weight:700;overflow-wrap:anywhere}
+.placeholder,#status{color:#4b665e}
+#status{margin:8px 0;text-align:center;font-size:.875rem;min-height:1.4em}
+#status[data-state="wrong"]{color:#a22d38}
+#status[data-state="right"]{color:#08705d}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile{min-height:clamp(44px,8.2svh,70px);padding:5px 2px;background:#a7e9ce;border-color:#74cdb0;box-shadow:inset 0 -4px #61b79c;font-size:clamp(14px,3.75vw,23px);overflow-wrap:anywhere;line-height:1.15}
+.tile.end{background:#ffecad;border-color:#eacc72;box-shadow:inset 0 -4px #dbc06b;color:#66460d}
+.tile:disabled,.tile.blank{background:#dbe5e1;border-color:#dbe5e1;box-shadow:inset 0 -4px #cdd9d4;color:#536b63}
+.tile:active:not(:disabled){transform:translateY(2px)}
+.actions button{flex:1;font-size:.875rem}
+#revealed{padding:10px;background:#fff;border-radius:10px;overflow-wrap:anywhere}
+.result{text-align:center;margin-top:22px;padding:28px 12px}
+.result button{background:#a7e9ce}
+#petals{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.petal{position:absolute;left:50%;top:50%;width:10px;height:15px;border-radius:75% 25% 65% 35%;background:var(--color);animation:petal var(--duration) ease-in-out forwards}
+@keyframes petal{0%{transform:translate(-50%,-50%) rotate(0);opacity:1}32%{transform:translate(var(--peak-x),var(--peak-y)) rotate(180deg);opacity:1}100%{transform:translate(var(--end-x),55vh) rotate(560deg);opacity:0}}
+@media(max-height:740px) and (max-width:550px){.tile{min-height:44px}.progress{margin:7px 0}.prompt,.answer{padding:9px}.grid{gap:6px}}
+.school-link{display:inline-flex;align-items:center;min-height:44px;margin-bottom:4px;color:#146b5d;font-weight:700}
+[hidden]{display:none!important}
+.panel{margin-top:12px;padding:clamp(12px,4vw,20px);background:#fff;border:1px solid #bdd7cf;border-radius:16px}
+.panel h2{font-size:1.15rem;margin:0 0 8px}
+.panel label{display:block;font-weight:750;margin-top:12px}
+input,textarea{width:100%;min-height:44px;margin:4px 0;padding:8px;border:1px solid #9bbdb2;border-radius:9px;font:inherit;color:inherit;background:white}
+textarea{resize:vertical}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.primary{background:#087865;color:white;border-color:#087865}
+.primary:disabled{background:#dbe5e1;color:#536b63}
+.note{font-size:.875rem;color:#4b665e;margin:8px 0}
+#vault-message,#edit-message{font-size:.875rem;min-height:1.3em;margin:6px 0}
+#normalized{overflow-wrap:anywhere;white-space:pre-wrap}
+#records{padding:0;list-style:none}
+#records li{border-top:1px solid #cfe1da;padding:10px 0;overflow-wrap:anywhere}
+#records p{margin:4px 0}
+.tile.phrase{font-size:clamp(13px,3.5vw,18px)}
+#practice-bar{margin:8px 0}
+</style>
+</head>
+<body>
+<main>
+<a class="school-link" href="./#study-room">自習室に戻る</a>
+<header><h1><span class="brand" aria-hidden="true">▤</span>マイ英文組み立て</h1><button id="lock" type="button" hidden>ロック</button></header>
+<section id="vault" class="panel" aria-labelledby="vault-title">
+  <h2 id="vault-title"></h2>
+  <p class="note">登録した問題はこのブラウザーに暗号化して保存されます。別の端末とは同期されません。パスワードを忘れると復元できません。</p>
+  <form id="unlock-form">
+    <label for="password">パスワード</label>
+    <input id="password" type="password" required maxlength="256">
+    <div id="password-confirmation" hidden>
+      <label for="confirm-password">パスワード（確認）</label>
+      <input id="confirm-password" type="password" autocomplete="new-password" maxlength="256">
+    </div>
+    <div class="toolbar"><button id="unlock" class="primary" type="submit"></button></div>
+  </form>
+  <p id="vault-message" role="status"></p>
+</section>
+<div id="workspace" hidden>
+<section id="library" aria-label="自分の問題">
+  <div class="toolbar"><button type="button" id="practice-start" class="primary">登録した問題で練習</button><span id="record-count"></span></div>
+  <form id="editor" class="panel">
+    <h2 id="editor-title">問題を登録</h2>
+    <label for="japanese">日本語訳</label>
+    <textarea id="japanese" rows="2" maxlength="1800" required></textarea>
+    <label for="english">英文</label>
+    <textarea id="english" rows="3" maxlength="1800" lang="en" autocapitalize="off" autocorrect="off" spellcheck="false" required></textarea>
+    <p class="note">入力または貼り付けができます。余分な空白や記号を整えます。文末記号がない場合はピリオドを補います。</p>
+    <p id="normalized" lang="en" hidden></p>
+    <p id="tile-note" class="note" hidden></p>
+    <div class="toolbar"><button id="save" type="submit" class="primary">保存</button><button id="cancel-edit" type="button" hidden>編集をやめる</button></div>
+    <p id="edit-message" role="status"></p>
+  </form>
+  <section class="panel" aria-labelledby="list-title"><h2 id="list-title">登録済みの問題</h2><ul id="records"></ul></section>
+</section>
+<div id="practice-view" hidden>
+<div id="practice-bar" class="toolbar"><button id="practice-back" type="button">問題一覧へ</button><button id="sound" type="button" aria-pressed="true">効果音 ON</button></div>
+<p id="prefill-note" class="note" hidden>長い英文なので、書き出しを解答欄に入れてあります。</p>
+<div class="progress"><span id="count"></span><progress id="progress" aria-label="進捗"></progress></div>
+<section id="practice" aria-label="練習">
+<div class="prompt"><p class="label">日本語</p><p id="prompt"></p></div>
+<div class="answer"><div class="line"><p class="label">英文</p><button id="undo" type="button">1語戻す</button><button id="clear" type="button">全消去</button></div><p id="sentence" lang="en"></p></div>
+<p class="label" id="tiles-label">英単語と記号</p><div id="grid" class="grid" role="group" aria-labelledby="tiles-label"></div>
+<p id="status" role="status"></p>
+<div class="actions"><button id="listen" type="button">聞く</button><button id="reveal" type="button">聞く＋見る</button><button id="hide" type="button">隠す</button></div>
+<p id="revealed" lang="en" hidden></p>
+</section>
+<section id="result" class="result" hidden><h2 id="result-title" tabindex="-1">全問正解！</h2><p id="result-text"></p><button id="restart" type="button">もう一度練習する</button></section>
+</div>
+</div>
+</main>
+<div id="petals" aria-hidden="true"></div>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const sound = get('sound');
+const grid = get('grid');
+const status = get('status');
+const isEnd = token => /^[.?!]$/.test(token);
+const format = tokens => tokens.join(' ').replace(/\s+([,.?!])/g, '$1');
+const matches = (tokens, target) =>
+  tokens.length === target.length && tokens.every((token, index) => token === target[index]);
+
+function shuffle(items) {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[other]] = [copy[other], copy[index]];
+  }
+  return copy;
+}
+
+let deck = [], question = 0, correct = 0;
+let target = [], tiles = [], picked = [], prefix = [];
+let locked = false, transition, petalTimer;
+let effects = true, audio;
+
+function playEffect(success) {
+  if (!effects) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audio ??= new Audio();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const start = audio.currentTime;
+    const notes = success ? [523.25, 659.25, 783.99] : [138, 106];
+    notes.forEach((frequency, index) => {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const time = start + index * .075;
+      oscillator.type = success ? 'sine' : 'triangle';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(.0001, time);
+      gain.gain.exponentialRampToValueAtTime(.18, time + .012);
+      gain.gain.exponentialRampToValueAtTime(.0001, time + .16);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(time);
+      oscillator.stop(time + .17);
+    });
+  } catch {
+    // Keep the exercise usable when audio is unavailable.
+  }
+}
+
+function speak() {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    showStatus('このブラウザーでは読み上げを利用できません。');
+    return;
+  }
+  const speech = new SpeechSynthesisUtterance(deck[question][1]);
+  speech.lang = 'en-US';
+  speech.rate = .88;
+  speech.onerror = event => {
+    if (!['canceled', 'interrupted'].includes(event.error) && !locked) {
+      showStatus('英文を読み上げられませんでした。');
+    }
+  };
+  speechSynthesis.cancel();
+  speechSynthesis.speak(speech);
+}
+
+function showStatus(message = '最後に黄色の文末記号を押して判定', state = '') {
+  status.dataset.state = state;
+  status.textContent = message;
+}
+
+function hideAnswer() {
+  get('revealed').hidden = true;
+  get('hide').disabled = true;
+}
+
+function renderAnswer() {
+  const sentence = get('sentence');
+  const assembled = [...prefix, ...picked.map(index => tiles[index])];
+  sentence.classList.toggle('placeholder', assembled.length === 0);
+  sentence.lang = assembled.length ? 'en' : 'ja';
+  sentence.textContent = assembled.length ? format(assembled) : '単語をタップして英文を作ろう';
+  get('undo').disabled = get('clear').disabled = locked || !picked.length;
+  for (const tile of grid.querySelectorAll('button')) {
+    tile.disabled = locked || picked.includes(Number(tile.dataset.index));
+  }
+}
+
+function showQuestion() {
+  locked = false;
+  picked = [];
+  const [japanese, english] = deck[question];
+  ({ prefix, target } = makeTiles(english));
+  tiles = shuffle(target);
+  get('prompt').textContent = japanese;
+  get('revealed').textContent = english;
+  hideAnswer();
+  get('count').textContent = `${question + 1} / ${deck.length}`;
+  get('progress').value = correct;
+  grid.replaceChildren(...Array.from({ length: 16 }, (_, index) => {
+    const token = tiles[index];
+    const tile = document.createElement(token ? 'button' : 'span');
+    tile.className = 'tile';
+    if (!token) {
+      tile.classList.add('blank');
+      tile.setAttribute('aria-hidden', 'true');
+      return tile;
+    }
+    tile.type = 'button';
+    tile.dataset.index = index;
+    tile.lang = 'en';
+    tile.textContent = token;
+    if (token.includes(' ')) tile.classList.add('phrase');
+    if (isEnd(token)) tile.classList.add('end');
+    return tile;
+  }));
+  get('prefill-note').hidden = !prefix.length;
+  showStatus();
+  renderAnswer();
+}
+
+function celebrate() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#f17c9b', '#f4a4bd', '#ffbdd3', '#fff1bc'];
+  const petals = Array.from({ length: 38 }, (_, index) => {
+    const petal = document.createElement('span');
+    const spread = Math.random() * 94 - 47;
+    petal.className = 'petal';
+    petal.style.setProperty('--color', colors[index % colors.length]);
+    petal.style.setProperty('--peak-x', `${spread * .55}vw`);
+    petal.style.setProperty('--peak-y', `-${18 + Math.random() * 30}vh`);
+    petal.style.setProperty('--end-x', `${spread}vw`);
+    petal.style.setProperty('--duration', `${1.45 + Math.random() * .75}s`);
+    return petal;
+  });
+  get('petals').replaceChildren(...petals);
+  petalTimer = setTimeout(() => get('petals').replaceChildren(), 2300);
+}
+
+function finish() {
+  get('practice').hidden = true;
+  get('result').hidden = false;
+  get('result-text').textContent = `${correct}問すべて解けました。`;
+  get('result-title').focus();
+  celebrate();
+}
+
+function submit() {
+  locked = true;
+  const success = matches(picked.map(index => tiles[index]), target);
+  renderAnswer();
+  playEffect(success);
+  if (success) {
+    correct++;
+    get('progress').value = correct;
+    showStatus('正解！', 'right');
+    transition = setTimeout(() => {
+      window.speechSynthesis?.cancel();
+      question++;
+      if (question === deck.length) finish();
+      else showQuestion();
+    }, 550);
+  } else {
+    showStatus('もう一度ならべてみよう', 'wrong');
+    transition = setTimeout(() => {
+      picked = [];
+      locked = false;
+      renderAnswer();
+    }, 480);
+  }
+}
+
+function start() {
+  clearTimeout(transition);
+  clearTimeout(petalTimer);
+  window.speechSynthesis?.cancel();
+  get('petals').replaceChildren();
+  deck = shuffle(records.map(({ japanese, english }) => [japanese, english]));
+  question = correct = 0;
+  get('progress').max = deck.length;
+  get('result').hidden = true;
+  get('practice').hidden = false;
+  showQuestion();
+}
+
+grid.addEventListener('click', event => {
+  const button = event.target.closest('button[data-index]');
+  if (!button || button.disabled || locked) return;
+  const index = Number(button.dataset.index);
+  picked.push(index);
+  if (isEnd(tiles[index])) submit();
+  else {
+    showStatus();
+    renderAnswer();
+  }
+});
+get('undo').onclick = () => { picked.pop(); renderAnswer(); };
+get('clear').onclick = () => { picked = []; renderAnswer(); };
+get('listen').onclick = () => { if (!locked) speak(); };
+get('reveal').onclick = () => {
+  if (locked) return;
+  get('revealed').hidden = false;
+  get('hide').disabled = false;
+  speak();
+};
+get('hide').onclick = hideAnswer;
+get('restart').onclick = () => { start(); get('practice-back').focus(); };
+sound.onclick = () => {
+  effects = !effects;
+  sound.textContent = `効果音 ${effects ? 'ON' : 'OFF'}`;
+  sound.setAttribute('aria-pressed', effects);
+};
+const STORAGE = 'online-school.my-english.v1';
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+let records = [];
+let vaultKey, snapshot, vaultSalt, editId;
+let busy = false;
+
+const pack = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const unpack = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
+
+async function deriveKey(password, salt) {
+  const material = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
+    material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+  );
+}
+
+async function writeVault(key, salt, data, expected) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const payload = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv }, key, encoder.encode(JSON.stringify(data))
+  ));
+  const encoded = JSON.stringify({
+    version: 1, salt: pack(salt), iv: pack(iv),
+    data: Array.from({ length: Math.ceil(payload.length / 8192) }, (_, index) =>
+      pack(payload.subarray(index * 8192, (index + 1) * 8192)))
+  });
+  function commit() {
+    if (localStorage.getItem(STORAGE) !== expected) {
+      throw Error('別のタブで問題が更新されました。ロックして開き直してください。');
+    }
+    localStorage.setItem(STORAGE, encoded);
+  }
+  if (navigator.locks) await navigator.locks.request(STORAGE, commit);
+  else commit();
+  return encoded;
+}
+
+function normalizeEnglish(value) {
+  let text = value.trim()
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, char => char.normalize('NFKC'))
+    .replace(/[’‘＇]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[，、]/g, ',').replace(/[。．]/g, '.').replace(/？/g, '?').replace(/！/g, '!')
+    .replace(/\s+/g, ' ').replace(/\s+([,.?!;:])/g, '$1')
+    .replace(/,(?=[A-Za-z"'])/g, ', ')
+    .replace(/\bthe\s+the\b/gi, match => match.split(' ')[0])
+    .replace(/\bi(?=\b|')/g, 'I');
+  if (!/[A-Za-z]/.test(text)) return '';
+  text = text.replace(/^(["'(]*)([a-z])/, (_, quotes, letter) => quotes + letter.toUpperCase());
+  text = text.replace(/([?!])[?!]+$/, '$1');
+  return /[.?!]$/.test(text) ? text : text + '.';
+}
+
+const phraseGroups = new Set([
+  'a lot of', 'lots of', 'be able to', 'am able to', 'is able to', 'are able to',
+  'going to', 'have to', 'has to', 'had to', 'would like to',
+  'in front of', 'next to', 'because of', 'instead of', 'out of', 'such as',
+  'look at', 'looking at', 'listen to', 'listening to', 'take care of',
+  'as soon as', 'as well as', 'right now', 'every day', 'last night',
+  'this morning', 'high school', 'junior high school', 'my father', 'my mother',
+  'in the morning', 'at the station', 'after school', 'before school'
+]);
+
+function makeTiles(english) {
+  const end = english.at(-1);
+  const body = english.slice(0, -1).replace(/(?<!\d),|,(?!\d)/g, ' , ');
+  const words = body.trim().split(/\s+/).filter(Boolean);
+  const groups = words.map(word => [word]);
+  let count = groups.length;
+  function joinAt(index, size) {
+    groups.splice(index, size, groups.slice(index, index + size).flat());
+    count -= size - 1;
+  }
+  function onlyWords(group) {
+    return group.every(word => /[A-Za-z0-9]/.test(word));
+  }
+  for (const size of [3, 2]) {
+    for (let index = 0; count > 15 && index + size <= groups.length; index++) {
+      const span = groups.slice(index, index + size);
+      if (span.every(group => group.length === 1) && phraseGroups.has(span.flat().join(' ').toLowerCase())) {
+        joinAt(index, size);
+      }
+    }
+  }
+  const leadWords = /^(?:a|an|the|my|your|his|her|its|our|their|this|that|these|those|to|in|on|at|by|with|from|for|of)$/i;
+  for (let index = 0; count > 15 && index + 1 < groups.length; index++) {
+    const [first, next] = groups.slice(index, index + 2);
+    if (first.length === 1 && leadWords.test(first[0]) && onlyWords(next) && next.length < 3) joinAt(index, 2);
+  }
+  const prefix = groups.splice(0, Math.max(0, groups.length - 15)).map(group => group.join(' '));
+  return { prefix, target: [...groups.map(group => group.join(' ')), end] };
+}
+
+function setBusy(value) {
+  busy = value;
+  for (const id of ['unlock', 'save', 'lock']) get(id).disabled = value;
+}
+
+function showGate() {
+  get('workspace').hidden = get('lock').hidden = true;
+  get('vault').hidden = false;
+  get('unlock-form').reset();
+  get('vault-message').textContent = '';
+  try {
+    if (!crypto.subtle) throw Error('Open this app over HTTPS');
+    const existing = localStorage.getItem(STORAGE) !== null;
+    get('vault-title').textContent = existing ? 'パスワードで開く' : '自分のパスワードを作る';
+    get('unlock').textContent = existing ? '開く' : 'パスワードを設定';
+    get('password').autocomplete = existing ? 'current-password' : 'new-password';
+    get('password').minLength = existing ? 1 : 8;
+    get('password-confirmation').hidden = existing;
+    get('confirm-password').required = !existing;
+  } catch {
+    get('vault-title').textContent = '保存先を利用できません';
+    get('vault-message').textContent = '公開サイトを通常のブラウザーで開き、サイトの保存を許可してください。';
+    get('unlock').disabled = true;
+  }
+}
+
+get('unlock-form').onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  setBusy(true);
+  const message = get('vault-message');
+  message.textContent = '確認中…';
+  let existing;
+  try {
+    existing = localStorage.getItem(STORAGE);
+    const password = get('password').value;
+    if (!existing && (password.length < 8 || password !== get('confirm-password').value)) {
+      message.textContent = '8文字以上の同じパスワードを2回入力してください。';
+      return;
+    }
+    if (existing) {
+      const encrypted = JSON.parse(existing);
+      if (encrypted.version !== 1) throw Error('Unknown vault format');
+      const salt = unpack(encrypted.salt);
+      const key = await deriveKey(password, salt);
+      const chunks = encrypted.data.map(unpack);
+      const data = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+      let offset = 0;
+      for (const chunk of chunks) {
+        data.set(chunk, offset);
+        offset += chunk.length;
+      }
+      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unpack(encrypted.iv) }, key, data);
+      records = JSON.parse(decoder.decode(plaintext));
+      vaultSalt = salt;
+      vaultKey = key;
+      snapshot = existing;
+    } else {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveKey(password, salt);
+      snapshot = await writeVault(key, salt, [], null);
+      vaultSalt = salt;
+      vaultKey = key;
+      records = [];
+    }
+    get('unlock-form').reset();
+    message.textContent = '';
+    get('vault').hidden = true;
+    get('workspace').hidden = get('lock').hidden = false;
+    showLibrary();
+    (records.length ? get('practice-start') : get('japanese')).focus();
+  } catch {
+    message.textContent = existing
+      ? '開けませんでした。パスワードを確認してください。'
+      : '保存できませんでした。ブラウザーの保存設定を確認してください。';
+  } finally {
+    setBusy(false);
+  }
+};
+
+function updatePreview() {
+  const english = normalizeEnglish(get('english').value);
+  get('normalized').textContent = english ? '保存する英文　' + english : '';
+  get('normalized').hidden = !english;
+  get('tile-note').hidden = !english;
+  if (!english) return;
+  const { prefix, target } = makeTiles(english);
+  const extra = prefix.length ? '。書き出しは解答欄に入ります' : '';
+  get('tile-note').textContent = `記号を含めて ${target.length} マス${extra}。`;
+}
+
+function resetEditor() {
+  editId = undefined;
+  get('editor').reset();
+  get('editor-title').textContent = '問題を登録';
+  get('cancel-edit').hidden = true;
+  get('edit-message').textContent = '';
+  updatePreview();
+}
+
+function showLibrary() {
+  clearTimeout(transition);
+  clearTimeout(petalTimer);
+  window.speechSynthesis?.cancel();
+  get('petals').replaceChildren();
+  get('grid').replaceChildren();
+  for (const id of ['prompt', 'sentence', 'revealed', 'result-text']) get(id).textContent = '';
+  deck = target = tiles = picked = prefix = [];
+  get('practice-view').hidden = true;
+  get('library').hidden = false;
+  get('practice-start').disabled = !records.length;
+  get('record-count').textContent = `${records.length}問`;
+  const entries = records.map(record => {
+    const item = document.createElement('li');
+    const prompt = document.createElement('p');
+    const answer = document.createElement('p');
+    const edit = document.createElement('button');
+    const remove = document.createElement('button');
+    const actions = document.createElement('div');
+    actions.className = 'toolbar';
+    prompt.textContent = record.japanese;
+    answer.textContent = record.english;
+    answer.lang = 'en';
+    edit.textContent = '編集';
+    remove.textContent = '削除';
+    edit.setAttribute('aria-label', `${record.japanese}を編集`);
+    remove.setAttribute('aria-label', `${record.japanese}を削除`);
+    edit.onclick = () => {
+      if (busy) return;
+      editId = record.id;
+      get('editor-title').textContent = '問題を編集';
+      get('japanese').value = record.japanese;
+      get('english').value = record.english;
+      get('cancel-edit').hidden = false;
+      get('edit-message').textContent = '';
+      updatePreview();
+      get('japanese').focus();
+    };
+    remove.onclick = async () => {
+      if (busy || !window.confirm('この問題を削除しますか？')) return;
+      const updated = records.filter(entry => entry.id !== record.id);
+      if (await saveRecords(updated)) {
+        if (editId === record.id) resetEditor();
+        showLibrary();
+        get('edit-message').textContent = '問題を削除しました。';
+      }
+    };
+    actions.append(edit, remove);
+    item.append(prompt, answer, actions);
+    return item;
+  });
+  get('records').replaceChildren(...entries);
+}
+
+async function saveRecords(updated) {
+  setBusy(true);
+  try {
+    snapshot = await writeVault(vaultKey, vaultSalt, updated, snapshot);
+    records = updated;
+    return true;
+  } catch (error) {
+    get('edit-message').textContent = error.message.startsWith('別のタブ')
+      ? error.message : '保存できませんでした。ブラウザーの空き容量と保存設定を確認してください。';
+    return false;
+  } finally {
+    setBusy(false);
+  }
+}
+
+get('english').oninput = updatePreview;
+get('cancel-edit').onclick = resetEditor;
+get('editor').onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  const japanese = get('japanese').value.trim();
+  const english = normalizeEnglish(get('english').value);
+  if (!japanese || !english) {
+    get('edit-message').textContent = '日本語訳と、英字を含む英文を入力してください。';
+    return;
+  }
+  const record = { id: editId ?? crypto.randomUUID(), japanese, english };
+  const updated = editId ? records.map(entry => entry.id === editId ? record : entry) : [...records, record];
+  if (await saveRecords(updated)) {
+    resetEditor();
+    showLibrary();
+    get('edit-message').textContent = '保存しました。';
+  }
+};
+
+get('practice-start').onclick = () => {
+  if (busy || !records.length) return;
+  get('library').hidden = true;
+  get('practice-view').hidden = false;
+  start();
+  get('practice-back').focus();
+};
+get('practice-back').onclick = () => { showLibrary(); get('practice-start').focus(); };
+get('lock').onclick = () => {
+  if (busy) return;
+  records = [];
+  vaultKey = vaultSalt = snapshot = undefined;
+  resetEditor();
+  showLibrary();
+  showGate();
+  get('password').focus();
+};
+
+showGate();
+
+</script>
+</body>
+</html>
