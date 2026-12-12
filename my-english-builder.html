@@ -77,15 +77,15 @@ textarea{resize:vertical}
 <section id="vault" class="panel" aria-labelledby="vault-title">
   <h2 id="vault-title"></h2>
   <p class="note">登録した問題はこのブラウザーに暗号化して保存されます。別の端末とは同期されません。パスワードを忘れると復元できません。</p>
-  <form id="unlock-form">
+  <div id="unlock-fields">
     <label for="password">パスワード</label>
-    <input id="password" type="password" required maxlength="256">
+    <input id="password" type="password" autocomplete="off" required maxlength="256">
     <div id="password-confirmation" hidden>
       <label for="confirm-password">パスワード（確認）</label>
-      <input id="confirm-password" type="password" autocomplete="new-password" maxlength="256">
+      <input id="confirm-password" type="password" autocomplete="off" maxlength="256">
     </div>
-    <div class="toolbar"><button id="unlock" class="primary" type="submit"></button></div>
-  </form>
+    <div class="toolbar"><button id="unlock" class="primary" type="button"></button></div>
+  </div>
   <p id="vault-message" role="status"></p>
 </section>
 <div id="workspace" hidden>
@@ -439,14 +439,13 @@ function setBusy(value) {
 function showGate() {
   get('workspace').hidden = get('lock').hidden = true;
   get('vault').hidden = false;
-  get('unlock-form').reset();
+  clearPasswordFields();
   get('vault-message').textContent = '';
   try {
     if (!crypto.subtle) throw Error('Open this app over HTTPS');
     const existing = localStorage.getItem(STORAGE) !== null;
     get('vault-title').textContent = existing ? 'パスワードで開く' : '自分のパスワードを作る';
     get('unlock').textContent = existing ? '開く' : 'パスワードを設定';
-    get('password').autocomplete = existing ? 'current-password' : 'new-password';
     get('password').minLength = existing ? 1 : 8;
     get('password-confirmation').hidden = existing;
     get('confirm-password').required = !existing;
@@ -457,9 +456,13 @@ function showGate() {
   }
 }
 
-get('unlock-form').onsubmit = async event => {
-  event.preventDefault();
-  if (busy) return;
+function clearPasswordFields() {
+  get('password').value = '';
+  get('confirm-password').value = '';
+}
+
+async function unlockVault() {
+  if (busy || get('unlock').disabled || !get('password').reportValidity()) return;
   setBusy(true);
   const message = get('vault-message');
   message.textContent = '確認中…';
@@ -496,7 +499,7 @@ get('unlock-form').onsubmit = async event => {
       vaultKey = key;
       records = [];
     }
-    get('unlock-form').reset();
+    clearPasswordFields();
     message.textContent = '';
     get('vault').hidden = true;
     get('workspace').hidden = get('lock').hidden = false;
@@ -509,7 +512,15 @@ get('unlock-form').onsubmit = async event => {
   } finally {
     setBusy(false);
   }
-};
+}
+
+get('unlock').onclick = unlockVault;
+get('unlock-fields').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing && event.target.matches('input')) {
+    event.preventDefault();
+    unlockVault();
+  }
+});
 
 function updatePreview() {
   const english = normalizeEnglish(get('english').value);
