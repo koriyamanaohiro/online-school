@@ -73,18 +73,14 @@ textarea{resize:vertical}
 <body>
 <main>
 <a class="school-link" href="./#study-room">自習室に戻る</a>
-<header><h1><span class="brand" aria-hidden="true">▤</span>マイ英文組み立て</h1><button id="lock" type="button" hidden>ロック</button></header>
-<section id="vault" class="panel" aria-labelledby="vault-title">
-  <h2 id="vault-title"></h2>
-  <p class="note">登録した問題はこのブラウザーに暗号化して保存されます。別の端末とは同期されません。パスワードを忘れると復元できません。</p>
+<header><h1><span class="brand" aria-hidden="true">▤</span>マイ英文組み立て</h1></header>
+<section id="vault" class="panel" hidden>
+  <h2 id="vault-title">以前の問題を引き継ぐ</h2>
   <div id="unlock-fields">
-    <label for="password">パスワード</label>
+    <p class="note">以前の問題を開くため、初回だけパスワードを入力してください。移行後はこのブラウザーに暗号化せずに保存し、次回からそのまま開きます。</p>
+    <label for="password">以前のパスワード</label>
     <input id="password" type="password" autocomplete="off" required maxlength="256">
-    <div id="password-confirmation" hidden>
-      <label for="confirm-password">パスワード（確認）</label>
-      <input id="confirm-password" type="password" autocomplete="off" maxlength="256">
-    </div>
-    <div class="toolbar"><button id="unlock" class="primary" type="button"></button></div>
+    <div class="toolbar"><button id="unlock" class="primary" type="button">問題を引き継ぐ</button></div>
   </div>
   <p id="vault-message" role="status"></p>
 </section>
@@ -92,6 +88,7 @@ textarea{resize:vertical}
 <section id="library" aria-label="自分の問題">
   <div class="toolbar"><button type="button" id="practice-start" class="primary">登録した問題で練習</button><span id="record-count"></span></div>
   <form id="editor" class="panel">
+    <p class="note">問題はこのブラウザーに保存されます。同じブラウザーを使う人も開けます。</p>
     <h2 id="editor-title">問題を登録</h2>
     <label for="japanese">日本語訳</label>
     <textarea id="japanese" rows="2" maxlength="1800" required></textarea>
@@ -341,10 +338,9 @@ const STORAGE = 'online-school.my-english.v1';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 let records = [];
-let vaultKey, snapshot, vaultSalt, editId;
+let snapshot, editId;
 let busy = false;
 
-const pack = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const unpack = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
 
 async function deriveKey(password, salt) {
@@ -355,19 +351,11 @@ async function deriveKey(password, salt) {
   );
 }
 
-async function writeVault(key, salt, data, expected) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const payload = new Uint8Array(await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv }, key, encoder.encode(JSON.stringify(data))
-  ));
-  const encoded = JSON.stringify({
-    version: 1, salt: pack(salt), iv: pack(iv),
-    data: Array.from({ length: Math.ceil(payload.length / 8192) }, (_, index) =>
-      pack(payload.subarray(index * 8192, (index + 1) * 8192)))
-  });
+async function writeRecords(data, expected) {
+  const encoded = JSON.stringify({version: 2, records: data});
   function commit() {
     if (localStorage.getItem(STORAGE) !== expected) {
-      throw Error('別のタブで問題が更新されました。ロックして開き直してください。');
+      throw Error('別のタブで問題が更新されました。ページを再読み込みしてください。');
     }
     localStorage.setItem(STORAGE, encoded);
   }
@@ -433,87 +421,73 @@ function makeTiles(english) {
 
 function setBusy(value) {
   busy = value;
-  for (const id of ['unlock', 'save', 'lock']) get(id).disabled = value;
+  for (const id of ['unlock', 'save']) get(id).disabled = value;
 }
 
-function showGate() {
-  get('workspace').hidden = get('lock').hidden = true;
-  get('vault').hidden = false;
-  clearPasswordFields();
-  get('vault-message').textContent = '';
+function validateRecords(data) {
+  if (!Array.isArray(data) || !data.every(row => row && typeof row.japanese === 'string' &&
+      typeof row.english === 'string' && typeof row.id === 'string')) throw Error('Invalid records');
+  return data;
+}
+
+function openLibrary() {
+  get('vault').hidden = true;
+  get('workspace').hidden = false;
+  showLibrary();
+}
+
+function initialize() {
   try {
-    if (!crypto.subtle) throw Error('Open this app over HTTPS');
-    const existing = localStorage.getItem(STORAGE) !== null;
-    get('vault-title').textContent = existing ? 'パスワードで開く' : '自分のパスワードを作る';
-    get('unlock').textContent = existing ? '開く' : 'パスワードを設定';
-    get('password').minLength = existing ? 1 : 8;
-    get('password-confirmation').hidden = existing;
-    get('confirm-password').required = !existing;
+    snapshot = localStorage.getItem(STORAGE);
+    if (snapshot !== null) {
+      const stored = JSON.parse(snapshot);
+      if (stored.version === 1) {
+        get('vault').hidden = false;
+        return;
+      }
+      if (stored.version !== 2) throw Error('Unknown format');
+      records = validateRecords(stored.records);
+    }
+    openLibrary();
   } catch {
-    get('vault-title').textContent = '保存先を利用できません';
-    get('vault-message').textContent = '公開サイトを通常のブラウザーで開き、サイトの保存を許可してください。';
-    get('unlock').disabled = true;
+    get('workspace').hidden = true;
+    get('vault').hidden = false;
+    get('unlock-fields').hidden = true;
+    get('vault-title').textContent = '保存した問題を開けません';
+    get('vault-message').textContent = 'ブラウザーの保存設定を確認し、ページを再読み込みしてください。';
   }
-}
-
-function clearPasswordFields() {
-  get('password').value = '';
-  get('confirm-password').value = '';
 }
 
 async function unlockVault() {
-  if (busy || get('unlock').disabled || !get('password').reportValidity()) return;
+  if (busy || !get('password').reportValidity()) return;
   setBusy(true);
   const message = get('vault-message');
-  message.textContent = '確認中…';
-  let existing;
+  message.textContent = '問題を開いています…';
+  let decoded;
   try {
-    existing = localStorage.getItem(STORAGE);
-    const password = get('password').value;
-    if (!existing && (password.length < 8 || password !== get('confirm-password').value)) {
-      message.textContent = '8文字以上の同じパスワードを2回入力してください。';
-      return;
+    const encrypted = JSON.parse(snapshot);
+    const key = await deriveKey(get('password').value, unpack(encrypted.salt));
+    const chunks = encrypted.data.map(unpack);
+    const data = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+    let offset = 0;
+    for (const chunk of chunks) {
+      data.set(chunk, offset);
+      offset += chunk.length;
     }
-    if (existing) {
-      const encrypted = JSON.parse(existing);
-      if (encrypted.version !== 1) throw Error('Unknown vault format');
-      const salt = unpack(encrypted.salt);
-      const key = await deriveKey(password, salt);
-      const chunks = encrypted.data.map(unpack);
-      const data = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
-      let offset = 0;
-      for (const chunk of chunks) {
-        data.set(chunk, offset);
-        offset += chunk.length;
-      }
-      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unpack(encrypted.iv) }, key, data);
-      records = JSON.parse(decoder.decode(plaintext));
-      vaultSalt = salt;
-      vaultKey = key;
-      snapshot = existing;
-    } else {
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const key = await deriveKey(password, salt);
-      snapshot = await writeVault(key, salt, [], null);
-      vaultSalt = salt;
-      vaultKey = key;
-      records = [];
-    }
-    clearPasswordFields();
-    message.textContent = '';
-    get('vault').hidden = true;
-    get('workspace').hidden = get('lock').hidden = false;
-    showLibrary();
-    (records.length ? get('practice-start') : get('japanese')).focus();
+    const plaintext = await crypto.subtle.decrypt({name:'AES-GCM', iv:unpack(encrypted.iv)}, key, data);
+    decoded = validateRecords(JSON.parse(decoder.decode(plaintext)));
+    snapshot = await writeRecords(decoded, snapshot);
+    records = decoded;
+    openLibrary();
   } catch {
-    message.textContent = existing
-      ? '開けませんでした。パスワードを確認してください。'
-      : '保存できませんでした。ブラウザーの保存設定を確認してください。';
+    message.textContent = decoded
+      ? '保存できませんでした。ページを再読み込みしてからもう一度お試しください。'
+      : '問題を開けませんでした。以前のパスワードを確認してください。';
   } finally {
+    get('password').value = '';
     setBusy(false);
   }
 }
-
 get('unlock').onclick = unlockVault;
 get('unlock-fields').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.isComposing && event.target.matches('input')) {
@@ -599,7 +573,7 @@ function showLibrary() {
 async function saveRecords(updated) {
   setBusy(true);
   try {
-    snapshot = await writeVault(vaultKey, vaultSalt, updated, snapshot);
+    snapshot = await writeRecords(updated, snapshot);
     records = updated;
     return true;
   } catch (error) {
@@ -639,18 +613,7 @@ get('practice-start').onclick = () => {
   get('practice-back').focus();
 };
 get('practice-back').onclick = () => { showLibrary(); get('practice-start').focus(); };
-get('lock').onclick = () => {
-  if (busy) return;
-  records = [];
-  vaultKey = vaultSalt = snapshot = undefined;
-  resetEditor();
-  showLibrary();
-  showGate();
-  get('password').focus();
-};
-
-showGate();
-
+initialize();
 </script>
 </body>
 </html>
