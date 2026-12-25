@@ -54,8 +54,9 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 
 /* Desktop controls */
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
+#depth{background:#102031;color:#ffd389;border:1px solid #c0e3f477;border-radius:8px;padding:5px 8px;cursor:pointer;touch-action:auto;letter-spacing:0;max-width:110px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.25.13</div><header><div><b>孤独の忍者</b><strong id=depth>第50層</strong><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.25.14</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
@@ -682,7 +683,7 @@ function setupLayer(){
  }
  enemies.forEach((e,i)=>{e.x=[24,55,72][i]+(i===1?0:(n%4)*.65);e.p.position.x=e.x});
  S.fog.color.setHex([0x091425,0x16243b,0x152e32,0x302037,0x382936][Math.floor(n/10)]);
- $('depth').textContent='第'+layer+'層';
+ $('depth').value=String(layer);
  $('end').className='';S.add(hero);spawn(true);if(vertical||mixedMode){for(const o of regular)o.visible=false;for(const e of enemies)e.p.visible=false;if(mixedMode)mixedSpawn();else shaftSpawn()}
 }
 function finish(){
@@ -867,5 +868,7 @@ function draw(){
  R.setScissorTest(true);R.setViewport(left,bottom,width,height);R.setScissor(left,bottom,width,height);
  R.render(S,sight);R.setScissorTest(false);R.setViewport(0,0,viewW,viewH);
 }
+for(const n of [...builtLayers].sort((a,b)=>b-a)){const o=document.createElement('option');o.value=String(n);o.textContent='第'+n+'層';$('depth').append(o)}
+$('depth').onchange=()=>{const n=Number($('depth').value);if(builtLayers.has(n)){clearInput();layer=n;setupLayer()}};
 if(layer)setupLayer();else finish();step(1/120);let last=performance.now(),acc=0;function frame(t){acc+=Math.min(.06,(t-last)/1000);last=t;if(rotatePrompt.offsetWidth){acc=0;clearInput()}while(acc>=1/120){step(1/120);acc-=1/120}if(!layer){C.position.set(0,4,20);C.lookAt(0,1,0)}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame)
 </script></html>
