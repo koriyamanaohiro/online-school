@@ -56,7 +56,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 #depth{background:#102031;color:#ffd389;border:1px solid #c0e3f477;border-radius:8px;padding:5px 8px;cursor:pointer;touch-action:auto;letter-spacing:0;max-width:110px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.25.16</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.25.17</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
@@ -235,9 +235,22 @@ function advanceBot(dt){
 let race=false;
 let hero=group(),red=0xd5102c,dark=0x240f21;
 const oval=(p,x,y,z,w,h,d,c)=>obj(p,x,y,z,w,h,d,c,ball);
-oval(hero,0,.76,0,.19,.32,.16,red);oval(hero,0,1.19,0,.238,.25,.21,red);oval(hero,-.17,1.43,0,.115,.12,.12,dark);
-oval(hero,.116,1.21,0,.14,.073,.212,0xffc49a);oval(hero,.165,1.217,.19,.025,.035,.023,dark);
-oval(hero,.063,1.1,0,.202,.116,.212,0xa60822);obj(hero,0,.636,0,.39,.105,.34,dark);obj(hero,.06,.64,.18,.115,.08,.03,0xfabe5d);
+// Crimson kunoichi: fitted hood, inset eyes, tied sash, no weapons.
+oval(hero,0,.77,0,.185,.31,.15,red);
+oval(hero,-.025,1.205,0,.235,.265,.205,0xc91835);
+oval(hero,.105,1.205,0,.151,.145,.184,0xf4b88e);
+oval(hero,.075,1.105,0,.19,.115,.196,0xb20e2c);
+oval(hero,-.015,1.365,0,.229,.085,.207,0xd51d39);
+for(const side of [-1,1]){
+ const eye=oval(hero,.158,1.237,side*.157,.069,.033,.009,0x35202b);
+ eye.rotation.y=side*.35;
+ const brow=oval(hero,.147,1.279,side*.157,.074,.012,.009,0x49262a);brow.rotation.z=-.17;
+}
+oval(hero,-.219,1.37,0,.09,.082,.10,0xa5102b);
+for(let i=0;i<5;i++){const hair=oval(hero,-.27-i*.045,1.36-i*.046,0,.12-i*.012,.095-i*.008,.105-i*.009,0x47242b);hair.rotation.z=.65}
+oval(hero,0,.64,0,.198,.061,.166,0xa30e2a);
+oval(hero,.145,.64,.125,.068,.048,.045,0xe02a43);
+for(const side of [-1,1]){const tie=oval(hero,.12,.57,side*.13,.035,.105,.025,0xc91835);tie.rotation.z=side*.32}
 let limbs=[],scarf=[];
 for(let s of [-1,1])for(let k of [0,1]){let p=group(hero);p.position.set(0,k?.935:.55,s*(k?.18:.09));let q=group(p);q.position.y=-.26;oval(p,0,-.13,0,.093,.186,.088,red);oval(q,0,-.11,0,.075,.15,.076,dark);if(!k)oval(q,.035,-.238,0,.12,.063,.08,dark);limbs.push({p,q,s,k})}
 for(let i=0;i<8;i++)scarf.push(obj(hero,-.2-i*.113,1,0,.15,.115,.05,0xff162a));
