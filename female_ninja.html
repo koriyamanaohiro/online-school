@@ -55,7 +55,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 /* Desktop controls */
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.25.8</div><header><div><b>孤独の忍者</b><strong id=depth>第50層</strong><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.25.9</div><header><div><b>孤独の忍者</b><strong id=depth>第50層</strong><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
@@ -574,6 +574,9 @@ let x,y,v,u,f,ground,wall,lock,buffer,grace,cp=0,won,clock=0,cx,cy,keys={},spin,
 function spawn(full=false){clearInput();resetWild();reset45();reset44();if(chase){elapsed47=throws47=0;resetBot()}if(soldier)resetBot();if(full)cp=0;x=race?(cp||-20):(cp?36:-20);y=race?0:cp?9:0;v=u=wall=lock=buffer=grace=spin=dead=coast=hold=peak=charge=heading=0;ground=true;won=false;f=1;cx=x+W*(wild?-.035:chase?-.055:.21);cy=rails?3.88:y+1.35;$('end').hidden=true;for(let a of shots)S.remove(a.o);shots=[];for(let e of enemies)e.time=1.6}
 function fall(){torso.rotation.z=0;dead=1;clearInput();$('info').textContent='';hero.position.set(x,y,0)}
 let layer=50,nextLayer=null;
+// Only explicitly built courses count as distinct layers.
+const builtLayers=new Set([50,49,48,47,46,45,44]);
+function courseId(n){return builtLayers.has(n)?n:50}
 const outside=new T.Scene();
 outside.background=new T.Color(0xffd5a0);
 outside.add(new T.HemisphereLight(0xfff1dc,0xffcfb3,2.2));
@@ -608,12 +611,15 @@ function setupLayer(){
 }
 function finish(){
  if(won||dead>0)return;
- nextLayer=Math.max(0,layer-1);
+ const candidate=layer-1;
+ const distinct=builtLayers.has(candidate)&&courseId(candidate)!==courseId(layer);
+ nextLayer=distinct?candidate:layer;
 
  won=true;clearInput();
  $('end').hidden=false;
  $('result').textContent='第'+layer+'層 クリア';
  $('again').textContent='第'+nextLayer+'層へ進む';
+ if(!distinct&&layer>1){$('result').textContent='第'+layer+'層 クリア（次の層は制作中）';$('again').textContent='第'+layer+'層をもう一度';}
  if(layer<=1){
   layer=0;outside.add(hero);hero.position.set(-2,0,0);hero.rotation.set(0,0,0);torso.rotation.z=0;
   limbs.forEach(({p,q,k,s})=>{p.rotation.z=k?.12:s*.18;q.rotation.z=k?.45:0});
