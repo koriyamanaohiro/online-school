@@ -55,7 +55,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 /* Desktop controls */
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.25.12</div><header><div><b>孤独の忍者</b><strong id=depth>第50層</strong><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.25.13</div><header><div><b>孤独の忍者</b><strong id=depth>第50層</strong><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
@@ -635,10 +635,10 @@ for(let i=-5;i<36;i++)for(let j=-3;j<21;j++)obj(mixed,i*2,j*2,-5,1.97,1.97,1,(i+
 mixedFloor(-5,13,0);
 for(let i=1;i<=8;i++){let a=10+(i%2)*2;mixedFloor(a,a+3,i*1.65)}
 mixedFloor(12,36,13.2);
-mixedFloor(36,42,13.2);
-for(const a of [36,42])obj(mixed,a,21,0,.5,15.6,1.5,0x43586d);
-for(let j=0;j<8;j++)for(const a of [36.3,41.7])glow(mixed,a,14+j*1.8,.8,.12,.7,.06,0xffc368);
-mixedFloor(42,65,28.8);
+mixedFloor(36,39.5,13.2);
+for(const a of [36,39.5])obj(mixed,a,21,0,.5,15.6,1.5,0x43586d);
+for(let j=0;j<8;j++)for(const a of [36.3,39.2])glow(mixed,a,14+j*1.8,.8,.12,.7,.06,0xffc368);
+mixedFloor(39.5,65,28.8);
 for(const [a,t] of [[21,13.2],[29,13.2],[49,28.8],[57,28.8]]){mixedSpikes.push({a,b:a+1.1,t});for(let i=0;i<4;i++)obj(mixed,a+i*.3,t+.35,0,.28,.7,.35,0xe9b075,new T.ConeGeometry(1,1,6))}
 glow(mixed,63,30.35,-.3,2,3,.15,0xffdf90);mixed.visible=false;
 let mixedMode=false,mixedPhase=0,mixedWall=0;
@@ -647,13 +647,13 @@ function mixedStep(dt){
  if(won)return;buffer-=dt;clock+=dt;lock-=dt;
  const dir=Number(!!(keys.right||keys.KeyD||keys.ArrowRight))-Number(!!(keys.left||keys.KeyA||keys.ArrowLeft));
  if(mixedPhase===0&&y>=13.19&&x>=12&&ground)mixedPhase=1;
- if(mixedPhase===1&&x>=36.5&&x<=41.5)mixedPhase=2;
- if(mixedPhase===2&&y>=28.8&&x>=42&&ground)mixedPhase=3;
+ if(mixedPhase===1&&x>=36.5&&x<=39)mixedPhase=2;
+ if(mixedPhase===2&&y>=28.8&&x>=39.5&&ground)mixedPhase=3;
  if(buffer>0&&ground){v=10;ground=false;buffer=0}
- else if(mixedPhase===2&&mixedWall&&!ground&&(dir===-mixedWall||buffer>0)){u=-mixedWall*7;v=12;lock=.32;buffer=0;mixedWall=0}
+ else if(mixedPhase===2&&mixedWall&&!ground&&(dir===-mixedWall||buffer>0)){u=-mixedWall*7;v=12;lock=.40;buffer=0;mixedWall=0}
  if(lock<=0)u+=(dir*5.8-u)*Math.min(1,dt*12);
  const py=y,px=x;x=Math.max(-4.8,Math.min(64.8,x+u*dt));v-=22*dt;y+=v*dt;ground=false;
- if(mixedPhase===2&&y<28.8){if(x<36.5){x=36.5;mixedWall=-1;u=0;v=Math.max(v,-1.4)}else if(x>41.5){x=41.5;mixedWall=1;u=0;v=Math.max(v,-1.4)}else mixedWall=0}
+ if(mixedPhase===2&&y<28.8){if(x<36.5){x=36.5;mixedWall=-1;u=0;v=Math.max(v,-1.4)}else if(x>39){x=39;mixedWall=1;u=0;v=Math.max(v,-1.4)}else mixedWall=0}
  for(const p of mixedFloors)if(v<=0&&py>=p.t&&y<=p.t&&x+.18>p.a&&x-.18<p.b){y=p.t;v=0;ground=true;break}
  if(y< -3||mixedSpikes.some(p=>x>p.a-.18&&x<p.b+.18&&y>=p.t-.1&&y<p.t+.65)){mixedSpawn();return}
  if(x>62&&ground&&y>=28.8){finish();return}
