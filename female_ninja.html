@@ -56,7 +56,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 #depth{background:#102031;color:#ffd389;border:1px solid #c0e3f477;border-radius:8px;padding:5px 8px;cursor:pointer;touch-action:auto;letter-spacing:0;max-width:110px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.25.17</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.25.18</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
@@ -620,7 +620,21 @@ glow(shaft,0,shaftTop+1.6,-.35,2.2,3.1,.12,0xffdf90);
 shaft.visible=false;
 let vertical=false,shaftCheckpoint=0;
 function shaftSpawn(){clearInput();charge=peak=heading=0;x=0;y=shaftCheckpoint;u=v=0;ground=true;wall=dead=spin=0;won=false;f=1;cx=0;cy=y+2;hero.position.set(x,y,0);hero.rotation.set(0,0,0);$('end').hidden=true}
-function waveClimbScarf(){scarf.forEach((o,i)=>{o.position.x=-.2-i*.113;o.position.y=hip+.45+.065*Math.sin(clock*9-i*.65)-i*(Math.abs(u)>.1?.004:.034)})}
+function runPose(){
+ const speed=Math.min(1,Math.abs(u)/5.8),running=ground&&speed>.025;
+ const lean=running?.58*Math.pow(speed,.8):0;
+ torso.rotation.z=-lean;
+ for(const {p,q,s,k} of limbs){
+  const phase=stride+s*Math.PI/2, swing=Math.sin(phase), lift=Math.cos(phase);
+  if(running){
+   p.rotation.z=k?(-swing*.95*speed+.12+lean):swing*1.02*speed;
+   q.rotation.z=k?.85+.38*speed+.22*swing*speed:-.12-speed*(.22+1.05*Math.max(0,-lift));
+  }else if(ground){p.rotation.z=k?.12:-.08*s;q.rotation.z=k?.25:-.06}
+  else{p.rotation.z=k?s*.8+.55:s*.75+.3;q.rotation.z=k?.9:-.95}
+ }
+ scarf.forEach((o,i)=>{o.position.x=.45*Math.sin(lean)-.2*Math.cos(lean)-i*(.113+.025*speed);o.position.y=hip+.45*Math.cos(lean)+.2*Math.sin(lean)+(.045+.045*speed)*Math.sin(clock*10-i*.72)-i*(running?.004:.034)});
+}
+
 function shaftStep(dt){
  if(won)return;
  buffer-=dt;clock+=dt;
@@ -635,8 +649,8 @@ function shaftStep(dt){
  if(dir)f=dir;stride+=Math.abs(u)*dt*5.2;
  if(ground)spin=0;else if(spin)spin=Math.min(1,spin+dt/.86);
  const angle=-f*2*Math.PI*spin;hero.rotation.order='ZXY';hero.rotation.set(0,f===1?0:Math.PI,angle,'ZXY');hero.position.set(x+.74*Math.sin(angle),y+.76-.74*Math.cos(angle),0);torso.rotation.z=0;
- waveClimbScarf();
- for(const {p,q,s,k} of limbs){p.rotation.z=ground?s*Math.sin(stride)*.55:k?.7:s*.5;q.rotation.z=ground?-.12:-.65}
+ 
+ runPose();
  cx+=(x-cx)*dt*6;cy+=(Math.max(3,y+2)-cy)*dt*5;C.position.set(cx,cy+3,20);C.lookAt(cx,cy,0);
  $('status').textContent=Math.max(0,Math.min(100,Math.floor(y/shaftTop*100)))+' %';
  const long=shaftPlatforms.some(p=>p.b-p.a>20&&Math.abs(y-p.t)<.05);
@@ -672,8 +686,8 @@ function mixedStep(dt){
  if(mixedPhase===2&&ground&&y>=28.79){mixedPhase=3;mixedWall=0;lock=0;}
  if(y< -3||mixedSpikes.some(p=>x>p.a-.18&&x<p.b+.18&&y>=p.t-.1&&y<p.t+.65)){mixedSpawn();return}
  if(x>62&&ground&&y>=28.8){finish();return}
- if(dir)f=dir;stride+=Math.abs(u)*dt*5.2;hero.rotation.set(0,f===1?0:Math.PI,0);hero.position.set(x,y,0);torso.rotation.z=ground?-Math.min(.48,Math.abs(u)/5.8*.48):-.12;waveClimbScarf();
- for(const {p,q,s,k} of limbs){p.rotation.z=ground?s*Math.sin(stride)*.55:k?.7:s*.5;q.rotation.z=ground?-.12:-.65}
+ if(dir)f=dir;stride+=Math.abs(u)*dt*5.2;hero.rotation.set(0,f===1?0:Math.PI,0);hero.position.set(x,y,0);torso.rotation.z=ground?-Math.min(.48,Math.abs(u)/5.8*.48):-.12;
+ runPose();
  cx+=(x+W*.12-cx)*dt*5;cy+=(Math.max(3,y+2)-cy)*dt*5;C.position.set(cx,cy+3,20);C.lookAt(cx,cy,0);
  $('status').textContent=Math.min(99,Math.floor((mixedPhase*25)+Math.max(0,Math.min(24,mixedPhase===0?y/13.2*24:mixedPhase===1?(x-12)/24*24:mixedPhase===2?(y-13.2)/15.6*24:(x-42)/21*24))))+' %';
  $('info').textContent=mixedPhase===0?'右へ進み足場を登ろう':mixedPhase===1?'トゲをジャンプで越えよう':mixedPhase===2?'壁に触れたら反対方向へ壁蹴り':'最後のトゲを越えて光の門へ';
@@ -832,11 +846,7 @@ if(spin)spin=Math.min(1,spin+dt/.86);
 let angle=-f*2*Math.PI*spin;
 hero.rotation.order='ZXY';hero.rotation.y=f===1?0:Math.PI;hero.rotation.z=angle;
 hero.position.set(x+.74*Math.sin(angle),y+.76-.74*Math.cos(angle),0);
-let run=ground&&Math.abs(u)>.1;
-for(let {p,q,s,k} of limbs){p.rotation.z=ground?(run?s*Math.sin(stride)*.85*(k?-1:1):k?.13:-.12*s):(k?s*1.2+.65:s*.77+.28);q.rotation.z=k?.65:ground?(run?-.55:-.06):-.92}
-const lean=ground&&!wall?Math.PI/6*Math.pow(Math.min(1,Math.abs(u)/7),1.25):0;
-torso.rotation.z=-lean;
-scarf.forEach((o,i)=>{o.position.x=.45*Math.sin(lean)-.2*Math.cos(lean)-i*.113;o.position.y=hip+.45*Math.cos(lean)+.2*Math.sin(lean)+.065*Math.sin(clock*9-i*.65)-i*(run?.004:.034)});
+runPose();
 cx+=(x+W*(hills?.08:rails?.105:wild?-.035:chase?-.055:!race&&!soldier&&x>30&&x<35?0:.21)-cx)*dt*6;cy+=((hills?y+2:rails?Math.max(3.88,y-.2):y+(portrait?1.65:1.35))-cy)*dt*3;
 C.position.set(cx,cy+3,20);C.lookAt(cx,cy,0);motes.position.y=Math.sin(clock*.4)*.6;
 $('status').textContent=String(Math.max(0,Math.min(100,Math.floor((x+20)/(hills?263.6:race?195.6:98.6)*100))))+' %';
