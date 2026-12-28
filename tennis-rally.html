@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>テニス・ラリー</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b2222;color:#fff8df;font:16px system-ui,sans-serif}main{margin:auto;max-width:850px;padding:12px 14px 16px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}h1{font-size:clamp(20px,4.8vw,33px);margin:0;letter-spacing:.04em}.scores{display:flex;gap:13px;text-align:right;color:#c6dcd3;font-size:12px;white-space:nowrap}.scores strong{display:block;font-size:25px;color:#f8edac;font-variant-numeric:tabular-nums;line-height:1.1}.arena{position:relative;border:1px solid #426260;border-radius:18px;overflow:hidden;background:#193737}canvas{width:100%;height:clamp(300px,64svh,570px);display:block}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0b222249;padding:18px}.overlay[hidden]{display:none}.card{text-align:center;background:#102a28f5;border:1px solid #729389;border-radius:17px;padding:23px;max-width:340px;box-shadow:0 10px 40px #0005}.card h2{margin:0;font-size:25px}.card p{font-size:14px;line-height:1.65}.controls{display:grid;grid-template-columns:1fr 1fr 1.65fr;gap:8px;margin-top:10px}button{font:inherit;font-weight:750;border:1px solid #6e8e84;border-radius:11px;padding:12px;color:#fff8df;background:#244743;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}button:active,button.held{filter:brightness(1.35)}button:focus-visible{outline:3px solid white}.accent{background:#f1e47f;color:#222c1b;border-color:#f1e47f}.hint{margin:8px 0 0;font-size:12px;color:#c6dcd3;text-align:center}
+
+.controls{display:flex;justify-content:center}
+.stick{position:relative;width:min(270px,90%);height:66px;padding:0;border-radius:35px;background:#173633}
+.stick span{pointer-events:none}
+.stick .arrow{position:absolute;top:22px;color:#c6dcd3}
+.stick .left{left:19px}.stick .right{right:19px}
+.knob{position:absolute;left:50%;top:5px;width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:#f1e47f;color:#24332b;transform:translateX(calc(-50% + var(--offset, 0px)));font-size:25px}
+</style>
+<main>
+<header><h1>テニス・ラリー</h1><div class="scores"><div>ラリー<strong id="score">0</strong></div><div>最高記録<strong id="best">0</strong></div></div></header>
+<div class="arena"><canvas id="view" aria-label="後方の観客席から見たテニスコート"></canvas>
+<div class="overlay" id="overlay"><div class="card"><h2 id="headline">ラリーに挑戦</h2><p id="message">左右にドラッグしてボールを追い、足元の輪が黄色になったら指を離してスイング。正面の球は中央を1回タップ。最初のボールは正面に来ます。相手は必ず打ち返します。</p><button class="accent" id="start">スタート</button></div></div>
+</div>
+<div class="controls"><button class="stick" id="stick" type="button" aria-label="左右にドラッグして移動、指を離してスイング。中央の1回タップでもスイング"><span class="arrow left">◀</span><span class="arrow right">▶</span><span class="knob">◎</span></button></div>
+<p class="hint">左右にドラッグ → 指を離してスイング　｜　中央タップでも打てます</p>
+<p class="hint">キーボードは ← → とスペース</p>
+</main>
+<script>
+'use strict';
+const view = document.querySelector('#view');
+const ctx = view.getContext('2d');
+const ui = Object.fromEntries(['score','best','overlay','headline','message','start','stick'].map(id => [id,document.getElementById(id)]));
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const mix = (a,b,t) => a+(b-a)*t;
+const playerZ = 9, rivalZ = -9;
+const directions = new Map();
+let stickInput = 0, gesture = null;
+function resetControls() {
+  directions.clear();
+  gesture = null;
+  stickInput = 0;
+  ui.stick.style.setProperty('--offset','0px');
+}
+let best = 0;
+try { best = Number(localStorage.getItem('tennis-rally-best')) || 0; } catch {}
+ui.best.textContent = best;
+let width, height, focal, centerY, frameTime = 0;
+let running = false, score = 0, clock = 0, audio;
+let swingQueued = false;
+const earlyInput = 0.72, contactLead = 0.15, lateContact = 0.32, reach = 1.5;
+let shot = {from:0,to:0,start:0,duration:1,incoming:true};
+let ball = {x:0,y:1,z:rivalZ};
+const player = {x:0,z:playerZ,speed:0,phase:0,swingAt:-5,side:1,stance:0,turn:0};
+const rival = {x:0,z:rivalZ,speed:0,phase:0,swingAt:-5,side:1};
+function project(x,y,z) {
+  const depth = 0.94*(20-z)+0.341*(7-y);
+  const vertical = 0.94*(7-y)-0.341*(20-z);
+  const scale = focal / depth;
+  return {x:width/2+x*scale,y:centerY+vertical*scale,s:scale};
+}
+function resize() {
+  const rect = view.getBoundingClientRect();
+  width = rect.width; height = rect.height;
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  view.width = Math.round(width*ratio); view.height = Math.round(height*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  focal = Math.min(width*0.94,height*1.04);
+  centerY = height*0.45;
+}
+new ResizeObserver(resize).observe(view);
+resize();
+function polygon(vertices,color) {
+  ctx.fillStyle=color; ctx.beginPath();
+  vertices.forEach(([x,y,z],i) => {
+    const p=project(x,y,z);
+    if(i===0) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+  });
+  ctx.closePath(); ctx.fill();
+}
+function line(a,b,color,weight=1) {
+  const p=project(...a),q=project(...b);
+  ctx.strokeStyle=color; ctx.lineWidth=weight;
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+}
+function floor(x1,x2,z1,z2,color,y=0) {
+  polygon([[x1,y,z1],[x2,y,z1],[x2,y,z2],[x1,y,z2]],color);
+}
+function oval(x,y,z,rx,ry,color) {
+  const p=project(x,y,z);
+  ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(p.x,p.y,rx*p.s,ry*p.s,0,0,Math.PI*2);ctx.fill();
+}
+function court() {
+  const sky=ctx.createLinearGradient(0,0,0,height);
+  sky.addColorStop(0,'#a9c5b9');sky.addColorStop(0.43,'#dae0b7');sky.addColorStop(1,'#2b5145');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+  floor(-26,26,-32,17,'#416c5d');
+  for(let tier=3;tier>=0;tier--) {
+    const z=-17-tier*1.9, y=(tier+1)*0.53;
+    floor(-25,25,z-1.9,z,tier%2?'#305755':'#426968',y);
+    polygon([[-25,y,z],[25,y,z],[25,y-0.53,z],[-25,y-0.53,z]],'#203f40');
+    for(let j=-23;j<=23;j++) {
+      if(Math.abs(j)%8===0) continue;
+      const tint=['#ebbc74','#a9ccc4','#bc7c69','#e0ded0','#668f8d'][(j+25+tier*3)%5];
+      const x=j+Math.sin(j*94+tier)*0.23;
+      oval(x,y+0.32,z-0.55,0.25,0.28,tint);
+      oval(x,y+0.68,z-0.55,0.16,0.18,'#b69d83');
+    }
+  }
+  floor(-7.3,7.3,-13,13,'#244f4d');
+  floor(-5.55,5.55,-10.75,10.75,'#23738a');
+  floor(-5.55,5.55,0,10.75,'#266d85');
+  const white='#d4e9db';
+  for(const x of [-5.55,-4.12,4.12,5.55]) floor(x-0.036,x+0.036,-10.75,10.75,white,0.016);
+  for(const z of [-10.75,-5.8,5.8,10.75]) {
+    const edge=Math.abs(z)>10?5.55:4.12;
+    floor(-edge,edge,z-0.045,z+0.045,white,0.016);
+  }
+  floor(-0.034,0.034,-5.8,5.8,white,0.016);
+  for(const z of [-10.75,10.75]) floor(-0.039,0.039,z-0.22,z+0.22,white,0.017);
+}
+function net() {
+  const a=-5.8,b=5.8;
+  polygon([[a,0,0],[b,0,0],[b,0.98,0],[a,0.98,0]],'#122e36aa');
+  for(let x=a;x<=b;x+=0.24) line([x,0,0],[x,0.98,0],'#aac7bd55',0.65);
+  for(let y=0.15;y<0.98;y+=0.15) line([a,y,0],[b,y,0],'#aac7bd55',0.65);
+  line([a,0.98,0],[b,0.98,0],'#e7eedb',2);
+  for(const x of [a,b]) line([x,0,0],[x,1.05,0],'#f1ead7',3);
+}
+function athlete(person,opponent) {
+  const {x,z,phase,speed,side}=person;
+  const stride=Math.sin(phase)*Math.min(1,Math.abs(speed)/3);
+  const bob=Math.abs(stride)*0.12;
+  const lean=speed*0.044;
+  const elapsed=clock-person.swingAt;
+  const swing=elapsed>=0 && elapsed<0.44 ? Math.sin(Math.PI*elapsed/0.44) : 0;
+  const shirt=opponent?'#ef986f':'#f0e280', skin=opponent?'#b87e60':'#bc8062';
+  const hip=1.01+bob, neck=1.63+bob;
+  const facing=opponent?1:-1;
+  const turn=opponent?0:person.turn;
+  const cos=Math.cos(turn), sin=Math.sin(turn);
+  const racketSide=opponent?1:(swing>0?side:person.stance||1);
+  const point=(dx,y,dz=0)=>[x+dx*cos+dz*facing*sin,y,z+dz*facing*cos-dx*sin];
+  const segment=(a,b,color,size)=>line(a,b,color,Math.max(1,project(...a).s*size));
+  oval(x,0.015,z,0.49,0.12,'#092c3c65');
+  for(const sideOfLeg of [-1,1]) {
+    const step=stride*sideOfLeg;
+    const knee=point(sideOfLeg*0.23+step*0.19,0.48+Math.max(0,step)*0.17,step*0.24);
+    const foot=point(sideOfLeg*0.22+step*0.35,0.1+Math.max(0,step)*0.23,step*0.38);
+    segment(point(sideOfLeg*0.16,hip),knee,'#243449',0.22);
+    segment(knee,foot,skin,0.13);
+    segment(foot,[foot[0]+0.04,foot[1],foot[2]+facing*0.22],'#f6f4e3',0.16);
+  }
+  const shoulder=lean+side*swing*0.14;
+  polygon([point(-0.23,hip-0.02),point(0.24,hip-0.02),point(shoulder+0.32,neck),point(shoulder-0.32,neck)],shirt);
+  // The racket stays in the right hand. On a backhand the right arm
+  // reaches across the front of the torso, with the left arm balancing.
+  const right=1;
+  const backhand=!opponent && racketSide===-1;
+  const rightShoulder=point(shoulder+right*0.28,neck-0.04);
+  const elbow=backhand
+    ? point(lean+0.14-swing*0.19,1.22+bob+swing*0.26,0.38+swing*0.19)
+    : point(lean+right*0.41,1.34+bob+swing*0.18,0.08+swing*0.18);
+  const hand=backhand
+    ? point(lean-0.38-swing*0.28,1.21+bob+swing*0.64,0.36+swing*0.33)
+    : point(lean+right*(0.46+swing*0.27),1.21+bob+swing*0.64,0.09+swing*0.56-stride*0.22);
+  const freeShoulder=point(shoulder-right*0.29,neck-0.1);
+  const freeHand=point(lean-right*(0.36+(backhand?swing*0.25:0)),1.12+bob,stride*0.26-(backhand?swing*0.34:0));
+  segment(freeShoulder,freeHand,skin,0.13);
+  segment(rightShoulder,elbow,skin,0.14);
+  segment(elbow,hand,skin,0.12);
+  const racket=[hand[0]+(backhand?-1:right)*(0.29-swing*0.14),hand[1]+0.39,hand[2]+facing*swing*0.17];
+  segment(hand,racket,'#ddd9c0',0.075);
+  const p=project(...racket);
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(racketSide*(0.55-swing*0.95));
+  ctx.strokeStyle='#dce8dc';ctx.lineWidth=Math.max(1,p.s*0.043);
+  ctx.fillStyle='#bdd9d680';ctx.beginPath();ctx.ellipse(0,-0.11*p.s,0.14*p.s,0.23*p.s,0,0,7);ctx.fill();ctx.stroke();ctx.restore();
+  const head=point(shoulder,neck+0.17);
+  oval(...head,0.175,0.214,skin);
+  oval(...point(shoulder,neck+0.25,-0.045),0.18,0.145,'#302c29');
+  segment(point(shoulder-0.17,neck+0.18,-0.05),point(shoulder+0.17,neck+0.18,-0.05),opponent?'#eae2ce':'#e9efda',0.045);
+}
+function ready() {
+  const remaining=shot.duration-(clock-shot.start);
+  return running && shot.incoming && remaining<=earlyInput && remaining>=-lateContact && Math.abs(player.x-shot.to)<=reach;
+}
+function marker() {
+  if(!running || !shot.incoming) return;
+  const p=project(shot.to,0.02,playerZ);
+  ctx.beginPath();ctx.ellipse(p.x,p.y,p.s*0.57,p.s*0.13,0,0,7);
+  ctx.lineWidth=2;ctx.strokeStyle=ready()?'#fff275':'#d8f5ec';
+  ctx.fillStyle=ready()?'#f5ec6377':'#d8f5ec32';ctx.fill();ctx.stroke();
+}
+function drawBall() {
+  oval(ball.x,0.02,ball.z,0.16,0.055,'#112a3766');
+  oval(ball.x,ball.y,ball.z,0.149,0.149,'#e6f156');
+  oval(ball.x-0.045,ball.y+0.047,ball.z,0.055,0.036,'#fbffd0');
+}
+function draw() {
+  court();
+  if(ball.z<rivalZ) drawBall();
+  athlete(rival,true);
+  if(ball.z>=rivalZ && ball.z<0) drawBall();
+  net();marker();
+  if(ball.z>=0 && ball.z<playerZ) drawBall();
+  athlete(player,false);
+  if(ball.z>=playerZ) drawBall();
+}
+function aim(from, first=false) {
+  if(first) return 0;
+  const direction=Math.random()<0.5?-1:1;
+  return clamp(from+direction*(1.1+Math.random()*Math.min(6,3+score*0.15)),-4.05,4.05);
+}
+function launch(from,to,incoming,duration) {
+  swingQueued=false;
+  shot={from,to,start:clock,incoming,duration};
+}
+function tone(freq,length,level) {
+  if(!audio || audio.state!=='running') return;
+  const oscillator=audio.createOscillator(), gain=audio.createGain(), now=audio.currentTime;
+  oscillator.type='triangle';oscillator.frequency.setValueAtTime(freq,now);
+  oscillator.frequency.exponentialRampToValueAtTime(freq*0.48,now+length);
+  gain.gain.setValueAtTime(level,now);gain.gain.exponentialRampToValueAtTime(0.001,now+length);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start(now);oscillator.stop(now+length);
+}
+function start() {
+  if(running) return;
+  try { const Audio=window.AudioContext||window.webkitAudioContext; if(Audio) { audio ||= new Audio(); audio.resume().catch(()=>{}); } } catch {}
+  running=true;clock=0;score=0;resetControls();
+  for(const person of [player,rival]) Object.assign(person,{x:0,speed:0,phase:0,swingAt:-5,side:1});
+  player.stance=0;player.turn=0;
+  ui.score.textContent=0;ui.overlay.hidden=true;
+  launch(0,aim(0,true),true,2.3);
+}
+function swing() {
+  if(!running || clock-player.swingAt<0.28) return;
+  if(ready()) {
+    swingQueued=true;
+    if(shot.duration-(clock-shot.start)<=contactLead) returnBall();
+    return;
+  }
+  animateSwing();
+  tone(165,0.08,0.025);
+}
+function animateSwing() {
+  player.swingAt=clock;
+  player.side=player.stance || (ball.x<player.x?-1:1);
+}
+function returnBall() {
+  animateSwing();
+  score++;ui.score.textContent=score;
+  if(score>best) {
+    best=score;ui.best.textContent=best;
+    try { localStorage.setItem('tennis-rally-best',String(best)); } catch {}
+  }
+  tone(420,0.095,0.17);
+  launch(ball.x,clamp(-player.x*0.45+(Math.random()-0.5)*5,-4.1,4.1),false,1.43);
+}
+function update(dt) {
+  clock+=dt;
+  const input=stickInput || Number(directions.has("ArrowRight"))-Number(directions.has("ArrowLeft"));
+  if(input) player.stance=Math.sign(input);
+  player.turn=mix(player.turn,-player.stance*0.72,Math.min(1,dt*14));
+  const previous=player.x;
+  player.x=clamp(player.x+input*5.65*dt,-5.05,5.05);
+  if(gesture && stickInput && player.x!==previous) gesture.moved=true;
+  player.speed=mix(player.speed,(player.x-previous)/dt,Math.min(1,dt*15));
+  player.phase+=Math.abs(player.speed)*dt*2.65;
+  const rivalPrevious=rival.x;
+  if(!shot.incoming) rival.x+=clamp(shot.to-rival.x,-7.8*dt,7.8*dt);
+  rival.speed=mix(rival.speed,(rival.x-rivalPrevious)/dt,Math.min(1,dt*15));
+  rival.phase+=Math.abs(rival.speed)*dt*2.65;
+  const t=(clock-shot.start)/shot.duration;
+  const p=clamp(t,0,1.18);
+  const direction=shot.incoming?1:-1;
+  const z=mix(shot.incoming?rivalZ:playerZ,shot.incoming?playerZ:rivalZ,p);
+  const bounce=0.75;
+  const a=p/bounce, b=(p-bounce)/(1-bounce);
+  const y=p<bounce ? mix(1.05,0.15,a)+7.9*a*(1-a) : Math.max(0.15,0.15+1.55*b-0.68*b*b);
+  ball={x:mix(shot.from,shot.to,p),y,z};
+  if(p>=bounce && !shot.bounced) { shot.bounced=true;tone(245,0.065,0.065); }
+  if(!shot.incoming && t>=1) {
+    rival.x=shot.to;rival.swingAt=clock;rival.side=direction;
+    tone(365,0.095,0.13);
+    launch(rival.x,aim(player.x),true,Math.max(1.05,2.02-score*0.044));
+  } else if(swingQueued && ready() && shot.duration*(1-t)<=contactLead) {
+    returnBall();
+  } else if(shot.incoming && t>1+lateContact/shot.duration) {
+    running=false;resetControls();
+    ui.headline.textContent=score+' 回ラリー';
+    ui.message.textContent='最高記録 '+best+' 回';
+    ui.start.textContent='もう一度';ui.overlay.hidden=false;
+  }
+}
+ui.stick.addEventListener('pointerdown',event=>{
+  if(!running || gesture || event.button!==0) return;
+  const rect=ui.stick.getBoundingClientRect();
+  const centered=Math.abs(event.clientX-(rect.left+rect.width/2))<=30;
+  gesture={id:event.pointerId,x:event.clientX,y:event.clientY,at:event.timeStamp,centered,dragged:false,moved:false};
+  ui.stick.setPointerCapture(event.pointerId);
+});
+ui.stick.addEventListener('pointermove',event=>{
+  if(event.pointerId!==gesture?.id) return;
+  const dx=event.clientX-gesture.x, dy=event.clientY-gesture.y;
+  if(Math.hypot(dx,dy)>9) gesture.dragged=true;
+  if(!gesture.dragged) return;
+  const travel=Math.min(62,ui.stick.clientWidth/2-28);
+  const offset=clamp(dx,-travel,travel);
+  stickInput=Math.sign(offset)*clamp((Math.abs(offset)-8)/32,0,1);
+  ui.stick.style.setProperty('--offset',offset+'px');
+});
+function finishGesture(event) {
+  if(event.pointerId!==gesture?.id) return;
+  const tap=gesture.centered && !gesture.dragged &&
+    event.timeStamp-gesture.at<=260 && Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<=9;
+  const shouldSwing=event.type==='pointerup' && (tap || gesture.moved);
+  gesture=null;
+  stickInput=0;
+  ui.stick.style.setProperty('--offset','0px');
+  if(shouldSwing) swing();
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture']) ui.stick.addEventListener(event,finishGesture);
+ui.stick.addEventListener('contextmenu',event=>event.preventDefault());
+ui.start.addEventListener('click',start);
+window.addEventListener('keydown',event=>{
+  if(['ArrowLeft','ArrowRight','Space'].includes(event.code)) event.preventDefault();
+  if(event.code==='Space' && !event.repeat) { if(running) swing(); else start(); }
+  if(running && event.code==='ArrowLeft') directions.set(event.code,-1);
+  if(running && event.code==='ArrowRight') directions.set(event.code,1);
+});
+window.addEventListener('keyup',event=>directions.delete(event.code));
+window.addEventListener('blur',resetControls);
+requestAnimationFrame(function tick(time) {
+  const dt=clamp((time-frameTime)/1000,0.001,0.035);
+  frameTime=time;
+  if(running && !document.hidden) update(dt);
+  draw();
+  requestAnimationFrame(tick);
+});
+</script>
+</html>
