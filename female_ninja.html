@@ -56,7 +56,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 #depth{background:#102031;color:#ffd389;border:1px solid #c0e3f477;border-radius:8px;padding:5px 8px;cursor:pointer;touch-action:auto;letter-spacing:0;max-width:110px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.31.24</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.31.25</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
@@ -896,6 +896,7 @@ const squad37=[-1,0,1].map((side,i)=>{
  base.visible=star.visible=guide.visible=shadow.visible=false;
  return {side,hunter,base,star,guide,shadow};
 });
+const starSpeed37=7.8*.7;
 let due37,flight37,aim37;
 function reset37(){
  due37=3.15;flight37=-1;aim37=false;
@@ -940,7 +941,7 @@ function attack37(dt){
  }
  if(flight37<0)return;
  flight37+=dt;
- const diff=-4.35+flight37*7.8,p=distance40+diff;
+ const diff=-4.35+flight37*starSpeed37,p=distance40+diff;
  for(const a of squad37){
   a.star.position.set(path40(p)+lane37(p,a.side),.77,-p);
   a.star.rotation.y+=dt*25;
@@ -1055,7 +1056,7 @@ function renderPose40(dt,dir){
  $('bar').style.transform='scaleX('+d/routeLength40()+')';$('bar').style.background='#ffca67';
  $('status').textContent=Math.floor(100*d/routeLength40())+' %';
  if(layer===37){
-  $('info').textContent=dead?cause39+'に当たった！':!started40?'青忍者3人が追ってくる　左右またはジャンプで出発':flight37>=0&&flight37<.52?'今だ！ ジャンプ！':aim37?'3人が狙っている！ ジャンプの準備':d>routeLength40()-10?'光の門へ！':'青忍者3人から逃げろ　手裏剣はジャンプでかわそう';
+  $('info').textContent=dead?cause39+'に当たった！':!started40?'青忍者3人が追ってくる　左右またはジャンプで出発':flight37>=4.35/starSpeed37-.43&&flight37<4.35/starSpeed37?'今だ！ ジャンプ！':flight37>=0&&flight37<4.35/starSpeed37-.43?'手裏剣が来る！ ジャンプの準備':aim37?'3人が狙っている！ ジャンプの準備':d>routeLength40()-10?'光の門へ！':'青忍者3人から逃げろ　手裏剣はジャンプでかわそう';
   return;
  }
  $('info').textContent=dead?cause39+'に当たった！':sight39.visible?'ドローン！ 黄色い円から離れろ！':!started40?'左右どちらかで出発　自動で前進':locked40?'赤い線から横へ移動！':flight40>=0&&flight40<.48?'今だ！ ジャンプ！':d>134?'光の門へ！':layer===38&&width38(d+3)<.85?'狭い道ではジャンプも使おう':(layer===39||layer===38)?'赤い線は手裏剣　黄色い円はドローン':'左右で移動　上スライドでジャンプ';
