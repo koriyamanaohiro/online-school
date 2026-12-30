@@ -55,13 +55,9 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 /* Desktop controls */
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 #depth{background:#102031;color:#ffd389;border:1px solid #c0e3f477;border-radius:8px;padding:5px 8px;cursor:pointer;touch-action:auto;letter-spacing:0;max-width:110px}
-#touch #sprint39{left:50%;top:-48px;bottom:auto;width:142px;height:42px;transform:translateX(-50%);border-radius:24px;font:600 14px system-ui;background:#142e46e8;border-color:#b8dcf0ab}
-#touch #sprint39::before{content:none}
-#touch #sprint39[aria-pressed=true]{background:#e2a346;color:#251a11;border-color:#ffe2a3}
-#touch #sprint39[hidden]{display:none!important}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.31.29</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
-<div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button><button id=sprint39 hidden aria-pressed="false" aria-label="加速走行を切り替える">加速 ×1.5</button></div></footer>
+<div id=version>v12.31.30</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
 /*
@@ -894,20 +890,14 @@ for(const [i,b] of obstacles39.entries()){
 }
 hurdles39.visible=false;
 let sprint39=false,crouch39=0,boostAir39=false,passed39=0;
-function syncSprint39(){
- const button=$('sprint39');button.hidden=layer!==39;
- button.setAttribute('aria-pressed',String(sprint39&&layer===39));
- button.textContent=sprint39?'加速 ON ×1.5':'加速 ×1.5';
-}
 function resetSprint39(){
  sprint39=false;crouch39=0;boostAir39=false;passed39=0;
- hurdles39.visible=layer===39;syncSprint39();
-}
-function toggleSprint39(){
- if(layer!==39||won||dead)return;
- sprint39=!sprint39;started40=true;syncSprint39();
+ hurdles39.visible=layer===39;
 }
 function stepSprint39(dt){
+ const next=obstacles39[passed39];
+ // Naturally accelerate over the last thirteen units before each obstacle.
+ sprint39=!!next&&next.d-distance40<=13;
  const boosted=ground?sprint39:boostAir39,cap=boosted?10.5:7;
  const delta=(boosted?7:6)*dt;
  u+=Math.max(-delta,Math.min(delta,cap-u));
@@ -1131,7 +1121,7 @@ function renderPose40(dt,dir){
  if(layer===39){
   const b=obstacles39[passed39],gap=b?b.d-d:Infinity;
   $('status').textContent=Math.floor(100*d/length40)+' %　速度 '+(started40?u/7:1).toFixed(1)+'×';
-  $('info').textContent=dead?'障害物にぶつかった！':!started40?'通常走行 → 加速ボタン（Shift）→ 大ジャンプ':!b?'光の門へ！':!ground?'':gap<=9&&!sprint39?'加速 ×1.5 を押して助走！':gap<=7.5&&u<9.8?'加速中…':gap<=7.5&&gap>=3.4?'金色の線で大ジャンプ！':gap<3.4?'今すぐジャンプ！':sprint39?'加速走行中　金色の線がジャンプの目印':'通常走行中　障害物の手前で加速';
+  $('info').textContent=dead?'障害物にぶつかった！':!started40?'左右どちらかで出発　障害物の手前で自動加速':!b?'光の門へ！':!ground?'':sprint39&&u<9.8?'自動加速中…':gap<=7.5&&gap>=3.4?'金色の線で大ジャンプ！':gap<3.4?'今すぐジャンプ！':sprint39?'加速走行中　金色の線がジャンプの目印':'通常走行中';
   return;
  }
  if(layer===37){
@@ -1237,18 +1227,16 @@ $('again').onclick=()=>{
  setupLayer();
 };
 
-onkeydown=e=>{if(won)return;if(layer===39&&['ShiftLeft','ShiftRight'].includes(e.code)){e.preventDefault();if(!e.repeat)toggleSprint39();return}keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)buffer=.16}if(e.code==='KeyR'){if(caveCourse40())reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};onkeyup=e=>keys[e.code]=false;
+onkeydown=e=>{if(won)return;keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)buffer=.16}if(e.code==='KeyR'){if(caveCourse40())reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};onkeyup=e=>keys[e.code]=false;
 let pad=$('touch'),active='',pointer=null;
 function press(id){if(active===id)return;if(active){keys[active]=false;$(active).className=''}active=id;if(id){keys[id]=true;$(id).className='down';}}
 for(const type of ['contextmenu','selectstart','dragstart','touchstart']){
  pad.addEventListener(type,e=>{if(e.cancelable)e.preventDefault();if(type==='contextmenu')e.stopPropagation()},{capture:true,passive:false});
 }
-$('sprint39').onclick=e=>{if(e.detail===0)toggleSprint39()};
 let origin=0,lifted=false,rotated=false;
 function upAxis(e){return rotated?e.clientX:-e.clientY}
 pad.onpointerdown=e=>{
  e.preventDefault();
- if(e.target.id==='sprint39'){if(e.button===0&&!e.ctrlKey)toggleSprint39();return}
  if(e.button!==0||e.ctrlKey||dead>0||won||!['left','right'].includes(e.target.id))return;
  releasePad();
  pointer=e.pointerId;touchPointer=e.pointerType==='touch';
