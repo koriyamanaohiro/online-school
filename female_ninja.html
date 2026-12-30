@@ -56,7 +56,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 #depth{background:#102031;color:#ffd389;border:1px solid #c0e3f477;border-radius:8px;padding:5px 8px;cursor:pointer;touch-action:auto;letter-spacing:0;max-width:110px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.31.23</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.31.24</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
@@ -534,7 +534,7 @@ function pursuit46(dt){
 
 let chase=false,elapsed47=0,throws47=0;
 const attackTimes=[2.6,5.15,7.4,10.25,12.65];
-const hunters=[0,1].map(i=>{
+const makeHunter=i=>{
  const model=group(),chest=group(model),arms=[],legs=[];
  const blue=i?0x216bcc:0x1552ac,cloth=0x101f40;
  oval(chest,0,.92,0,.26,.38,.22,blue);
@@ -555,7 +555,8 @@ const hunters=[0,1].map(i=>{
  }
  const flash=glow(chest,.1,1.42,.33,.12,.12,.05,0xffdf7e);
  return {model,chest,legs,arms,flash};
-});
+};
+const hunters=[0,1].map(makeHunter);
 let ambush=false,wave41=0,front41=false,shot41=false,signal41='';
 const gates41=[-5,26,57],rear41=[2.18,6.56,11.02];
 function reset41(){
@@ -629,9 +630,9 @@ let dust=new T.BufferGeometry,pts=[];for(let i=0;i<650;i++)pts.push(rnd()*56-9,r
 let x,y,v,u,f,ground,wall,lock,buffer,grace,cp=0,won,clock=0,cx,cy,keys={},spin,dead,stride=0,coast,hold,peak,charge,heading;
 function spawn(full=false){clearInput();resetWild();reset45();reset44();if(chase){reset41();resetClimb();resetBot()}if(soldier)resetBot();if(full)cp=0;x=race?(cp||-20):(cp?36:-20);y=race?0:cp?9:0;v=u=wall=lock=buffer=grace=spin=dead=coast=hold=peak=charge=heading=0;ground=true;won=false;f=1;cx=x+W*(wild?-.035:chase?-.055:.21);cy=rails?3.88:y+1.35;$('end').hidden=true;for(let a of shots)S.remove(a.o);shots=[];for(let e of enemies)e.time=1.6}
 function fall(){torso.rotation.z=0;dead=1;clearInput();$('info').textContent='';hero.position.set(x,y,0)}
-let layer=[38,39,40,41,42,43].includes(Number(new URLSearchParams(location.search).get('test')))?Number(new URLSearchParams(location.search).get('test')):50,nextLayer=null;
+let layer=[37,38,39,40,41,42,43].includes(Number(new URLSearchParams(location.search).get('test')))?Number(new URLSearchParams(location.search).get('test')):50,nextLayer=null;
 // Only explicitly built courses count as distinct layers.
-const builtLayers=new Set([50,49,48,47,46,45,44,43,42,41,40,39,38]);
+const builtLayers=new Set([50,49,48,47,46,45,44,43,42,41,40,39,38,37]);
 function courseId(n){return builtLayers.has(n)?n:50}
 const outside=new T.Scene();
 outside.background=new T.Color(0xffd5a0);
@@ -809,6 +810,10 @@ cave.background=new T.Color(0x080e1b);
 cave.add(new T.HemisphereLight(0xd4e5ff,0x72605a,1.56));
 const moon=new T.DirectionalLight(0xd1e4ff,2.05);moon.position.set(-5,10,3);cave.add(moon);
 const length40=144;
+const length37=2*length40;
+function routeLength40(){return layer===37?length37:length40}
+function narrowCourse40(){return layer===37||layer===38}
+function caveCourse40(){return layer>=37&&layer<=40}
 function path38(d){return 3.7*Math.sin(.217*d+.25)+1.18*Math.sin(.426*d-.56)}
 function width38(d){
  let w=1;
@@ -818,20 +823,21 @@ function width38(d){
  }
  return w;
 }
-function laneLimit(d){return layer===38?3.36*width38(d)-.4:2.96}
+function width37(d){return width38(((d%length40)+length40)%length40)}
+function laneLimit(d){return narrowCourse40()?3.36*(layer===37?width37(d):width38(d))-.4:2.96}
 function fitLane(d,q){return Math.max(-laneLimit(d),Math.min(laneLimit(d),q))}
-function path40(d,narrow=layer===38){if(narrow)return path38(d);return 3.6*Math.sin(d*.143)+1.55*Math.sin(d*.262+.37)}
+function path40(d,narrow=narrowCourse40()){if(narrow)return path38(d);return 3.6*Math.sin(d*.143)+1.55*Math.sin(d*.262+.37)}
 function slope40(d){return (path40(d+.1)-path40(d-.1))*5}
-function makeRoad(narrow){const road=group(cave);
+function makeRoad(narrow,length=length40,width=width38){const road=group(cave);
 const batch40=(geometry,items,lit=true)=>{
  const m=new T.InstancedMesh(geometry,lit?new T.MeshStandardMaterial({roughness:1,flatShading:true}):new T.MeshBasicMaterial(),items.length);
  items.forEach(([mat,col],i)=>{m.setMatrixAt(i,mat);m.setColorAt(i,new T.Color(col))});
  road.add(m);
 };
 const flags40=[],rock40=[],fire40=[];
-for(let j=-14;j<length40+18;j++){
+for(let j=-14;j<length+18;j++){
  const a=path40(j,narrow),b=path40(j+1,narrow),c=(a+b)/2;
- const w0=narrow?width38(j):1,w1=narrow?width38(j+1):1,wMid=(w0+w1)/2;
+ const w0=narrow?width(j):1,w1=narrow?width(j+1):1,wMid=(w0+w1)/2;
  function slab(dx,w,h,col,yy=-.15){
   const m=new T.Matrix4().set(w*wMid,0,a-b+dx*(w0-w1),c+dx*wMid,0,h,0,yy,0,0,.997,-j-.5,0,0,0,1);
   flags40.push([m,col]);
@@ -857,7 +863,8 @@ for(let j=-14;j<length40+18;j++){
 }
 batch40(cube,flags40);batch40(new T.DodecahedronGeometry(1,0),rock40);
 return {road,fire40}}
-const broad40=makeRoad(false),narrow38=makeRoad(true);
+const broad40=makeRoad(false),narrow38=makeRoad(true),narrow37=makeRoad(true,length37,width37);
+narrow37.road.visible=false;
 let fire40=broad40.fire40;
 const lanterns=[0,1,2,3].map(()=>{let l=new T.PointLight(0xff8839,6,4.2);cave.add(l);return l});
 const arch40=group(cave);arch40.position.set(path40(length40),0,-length40);
@@ -881,6 +888,72 @@ glow(star40,0,.03,0,.18,.08,.18,0xff792d);
 const guide40=group(cave);
 for(let i=0;i<16;i++)glow(guide40,0,.045,-i*.39,.105,.035,.24,0xff7955);
 let distance40,lane40,velocity40,started40,next40,locked40,flight40,shotLane40,enemyLane40,play40,turn40;
+// Floor 37: a three-ninja pursuit. Separate state avoids changing floors 38–40.
+const squad37=[-1,0,1].map((side,i)=>{
+ const hunter=makeHunter(i%2),base=group(cave),star=star40.clone(),guide=guide40.clone();
+ base.add(hunter.model);cave.add(star,guide);
+ const shadow=obj(cave,0,.025,0,.46,.022,.32,0x202637,ball,false);
+ base.visible=star.visible=guide.visible=shadow.visible=false;
+ return {side,hunter,base,star,guide,shadow};
+});
+let due37,flight37,aim37;
+function reset37(){
+ due37=3.15;flight37=-1;aim37=false;
+ for(const a of squad37){
+  a.base.visible=a.shadow.visible=layer===37;
+  a.star.visible=a.guide.visible=false;
+ }
+ blue40.visible=shadow40[1].visible=layer!==37;
+}
+function lane37(d,side){return laneLimit(d)*.72*side}
+function pose37(){
+ const d=distance40,phase=d*4;
+ for(const [i,a] of squad37.entries()){
+  const back=d-4.35,phaseI=phase+i*1.8;
+  a.base.position.set(path40(back)+lane37(back,a.side),0,-back);
+  a.base.rotation.y=Math.PI/2-Math.atan(slope40(back));
+  a.shadow.position.set(a.base.position.x,.026,-back);
+  a.hunter.chest.rotation.z=-.29;a.hunter.chest.position.y=.04*Math.sin(phaseI*2);
+  a.hunter.flash.visible=aim37;
+  a.hunter.legs.forEach((leg,k)=>{
+   leg.rotation.z=(k?1:-1)*Math.sin(phaseI)*.88;
+   a.hunter.arms[k].rotation.z=aim37&&k?2.45:-leg.rotation.z+.3;
+  });
+ }
+}
+function attack37(dt){
+ if(!aim37&&flight37<0&&play40>=due37-.85){
+  aim37=true;turn40=play40;
+  squad37.forEach(a=>a.guide.visible=true);
+ }
+ if(aim37&&play40>=due37){
+  aim37=false;flight37=0;due37+=3.45;
+  squad37.forEach(a=>a.star.visible=true);
+ }
+ if(aim37||flight37>=0){
+  for(const a of squad37){
+   for(let i=0;i<a.guide.children.length;i++){
+    const p=distance40-4.35+i*.39;
+    a.guide.children[i].position.set(path40(p)+lane37(p,a.side),.052,-p);
+   }
+  }
+ }
+ if(flight37<0)return;
+ flight37+=dt;
+ const diff=-4.35+flight37*7.8,p=distance40+diff;
+ for(const a of squad37){
+  a.star.position.set(path40(p)+lane37(p,a.side),.77,-p);
+  a.star.rotation.y+=dt*25;
+  // Narrow stretches have overlapping attack lanes, so jumping is safest.
+  if(Math.abs(diff)<.44&&Math.abs(lane40-lane37(distance40,a.side))<.92&&y<.9){
+   cause39='青忍者の手裏剣';dead=1;clearInput();return;
+  }
+ }
+ if(diff>3){
+  flight37=-1;squad37.forEach(a=>a.star.visible=a.guide.visible=false);
+ }
+}
+
 const drone39=flyer.clone();cave.add(drone39);
 const sight39=group(cave),bolt39=group(cave),impact39=group(cave);
 const halo39=(p,color,width)=>{
@@ -942,9 +1015,10 @@ function raid39(dt){
 }
 
 function reset40(){
- broad40.road.visible=layer!==38;narrow38.road.visible=layer===38;
- fire40=(layer===38?narrow38:broad40).fire40;
- arch40.position.x=path40(length40);
+ broad40.road.visible=!narrowCourse40();narrow38.road.visible=layer===38;narrow37.road.visible=layer===37;
+ fire40=(layer===37?narrow37:layer===38?narrow38:broad40).fire40;
+ arch40.position.set(path40(routeLength40()),0,-routeLength40());
+ reset37();
  reset39();
  clearInput();resetClimb();ground=true;won=false;dead=spin=buffer=v=u=y=0;
  distance40=lane40=velocity40=play40=turn40=0;enemyLane40=-.6;started40=locked40=false;
@@ -971,14 +1045,19 @@ function renderPose40(dt,dir){
  const phase=d*4;
  enemy40.chest.rotation.z=-.29;enemy40.flash.visible=locked40;
  enemy40.legs.forEach((leg,k)=>{leg.rotation.z=(k?1:-1)*Math.sin(phase)*.88;enemy40.arms[k].rotation.z=locked40&&k?2.45:-leg.rotation.z+.3});
- const tx=layer===38?(path40(d-2)+2*path40(d)+path40(d+3))/4+lane40*.2:path40(d+1.8)+lane40*.26;
+ if(layer===37)pose37();
+ const tx=narrowCourse40()?(path40(d-2)+2*path40(d)+path40(d+3))/4+lane40*.2:path40(d+1.8)+lane40*.26;
  const half=Math.max(5.9,6.3*viewH/viewW),aspect=viewW/viewH;
  Object.assign(over,{left:-half*aspect,right:half*aspect,top:half,bottom:-half});over.updateProjectionMatrix();
  over.position.set(tx,17,12-d-1.25);over.lookAt(tx,0,-d-1.25);
  lanterns.forEach((l,i)=>{const j=8*(Math.floor(d/8)+Math.floor(i/2));l.position.set(path40(j)+(i%2?1:-1)*(laneLimit(j)+.46),1.24,-j)});
  fire40.forEach((m,i)=>m.scale.y=.31+.05*Math.sin(clock*14+i));
- $('bar').style.transform='scaleX('+d/length40+')';$('bar').style.background='#ffca67';
- $('status').textContent=Math.floor(100*d/length40)+' %';
+ $('bar').style.transform='scaleX('+d/routeLength40()+')';$('bar').style.background='#ffca67';
+ $('status').textContent=Math.floor(100*d/routeLength40())+' %';
+ if(layer===37){
+  $('info').textContent=dead?cause39+'に当たった！':!started40?'青忍者3人が追ってくる　左右またはジャンプで出発':flight37>=0&&flight37<.52?'今だ！ ジャンプ！':aim37?'3人が狙っている！ ジャンプの準備':d>routeLength40()-10?'光の門へ！':'青忍者3人から逃げろ　手裏剣はジャンプでかわそう';
+  return;
+ }
  $('info').textContent=dead?cause39+'に当たった！':sight39.visible?'ドローン！ 黄色い円から離れろ！':!started40?'左右どちらかで出発　自動で前進':locked40?'赤い線から横へ移動！':flight40>=0&&flight40<.48?'今だ！ ジャンプ！':d>134?'光の門へ！':layer===38&&width38(d+3)<.85?'狭い道ではジャンプも使おう':(layer===39||layer===38)?'赤い線は手裏剣　黄色い円はドローン':'左右で移動　上スライドでジャンプ';
 }
 function step40(dt){
@@ -988,13 +1067,15 @@ function step40(dt){
  if(dir||buffer>0)started40=true;
  clock+=dt;
  if(started40){
-  play40+=dt;u=Math.min(7,play40*5);distance40=Math.min(length40,distance40+dt*u);stride+=dt*u*4.2;
+  play40+=dt;u=Math.min(7,play40*5);distance40=Math.min(routeLength40(),distance40+dt*u);stride+=dt*u*4.2;
   velocity40+=(dir*5.8-velocity40)*Math.min(1,dt*14);
   lane40=fitLane(distance40,lane40+velocity40*dt);
   enemyLane40+=((locked40?shotLane40:lane40)-enemyLane40)*dt*(locked40?7:1.8);
   if(buffer>0&&ground){ground=false;v=9.1;buffer=0}
   buffer-=dt;v-=22*dt;y=Math.max(0,y+v*dt);if(y===0){ground=true;v=0}
   if((layer===39||layer===38))raid39(dt);
+  if(layer===37)attack37(dt);
+  else {
   next40-=dt;
   if(next40<=.85&&!locked40){locked40=true;shotLane40=lane40;turn40=play40;guide40.visible=true}
   if(locked40||flight40>=0){
@@ -1010,16 +1091,17 @@ function step40(dt){
    if(Math.abs(diff)<.45&&Math.abs(lane40-fitLane(p,shotLane40))<.58&&y<.9){dead=1;clearInput()}
    if(diff>3){flight40=-1;star40.visible=guide40.visible=false}
   }
+  }
  }
  renderPose40(dt,dir);
- if(distance40>=length40&&!dead)finish();
+ if(distance40>=routeLength40()&&!dead)finish();
 }
 
 function setupLayer(){resetClimb();
  gaze40.rotation.y=torso.rotation.y=0;
  for(const m of scarf)m.position.z=0;
  S.add(enemy40.model);enemy40.model.scale.x=1;
- if(layer===40||(layer===39||layer===38)){nextLayer=null;$('depth').value=String(layer);reset40();return}
+ if(caveCourse40()){nextLayer=null;$('depth').value=String(layer);reset40();return}
 
  nextLayer=null;
  vertical=layer===43;mixedMode=layer===42;mixed.visible=mixedMode;shaft.visible=vertical;shaftCheckpoint=0;
@@ -1060,7 +1142,7 @@ function finish(){
  }
 
 }
-$('reset').onclick=()=>{if(!won){if(layer===40||(layer===39||layer===38))reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};
+$('reset').onclick=()=>{if(!won){if(caveCourse40())reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};
 $('again').onclick=()=>{
  if(!won||nextLayer===null)return;
  const target=nextLayer;
@@ -1070,7 +1152,7 @@ $('again').onclick=()=>{
  setupLayer();
 };
 
-onkeydown=e=>{if(won)return;keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)buffer=.16}if(e.code==='KeyR'){if(layer===40||(layer===39||layer===38))reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};onkeyup=e=>keys[e.code]=false;
+onkeydown=e=>{if(won)return;keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)buffer=.16}if(e.code==='KeyR'){if(caveCourse40())reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};onkeyup=e=>keys[e.code]=false;
 let pad=$('touch'),active='',pointer=null;
 function press(id){if(active===id)return;if(active){keys[active]=false;$(active).className=''}active=id;if(id){keys[id]=true;$(id).className='down';}}
 for(const type of ['contextmenu','selectstart','dragstart','touchstart']){
@@ -1115,7 +1197,7 @@ for(const name of ['touchend','touchcancel'])window.addEventListener(name,e=>{
 for(const name of ['blur','pagehide','pageshow','orientationchange','visibilitychange'])window.addEventListener(name,clearInput,true);
 let lefty=false;$('hand').onclick=()=>{clearInput();lefty=!lefty;pad.style.marginLeft=lefty?'0':'auto';$('hand').textContent=lefty?'右手用へ':'左手用へ'};
 function step(dt){
-if(layer===40||(layer===39||layer===38)){step40(dt);return}
+if(caveCourse40()){step40(dt);return}
 if(mixedMode){mixedStep(dt);return}if(vertical){shaftStep(dt);return}
 if(won)return;
 if(dead>0){if(hills)animateBlast(dt);dead-=dt;let a=Math.min(1,(1-dead)*4);hero.rotation.z=f*a*a*Math.PI/2;hero.position.y=y+.2*a;if(dead<=.00001)spawn();return}
@@ -1211,7 +1293,7 @@ if(ambush){$('info').textContent=signal41}else if(chase){
 }
 const sight=new T.OrthographicCamera(-4,4,2.5,-2.5,.1,60);
 function draw(){
- if(layer===40||(layer===39||layer===38)){R.render(cave,over);return}
+ if(caveCourse40()){R.render(cave,over);return}
  R.render(layer?S:outside,C);
  if(!soldier||won||dead||bot.position.x-x<W*.68||march>8)return;
  const width=Math.floor(Math.min(viewW*.2,viewH*.36)),height=Math.floor(width*.625);
