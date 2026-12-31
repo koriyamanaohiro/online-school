@@ -61,7 +61,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 #mouseMarker{position:fixed;z-index:100;pointer-events:none;width:16px;height:16px;border:2px solid #fff8df;border-radius:50%;box-shadow:0 0 0 1px #192537,0 1px 4px #000;transform:translate(-50%,-50%);display:none}
 #mouseMarker.visible{display:block}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.31.32</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.31.33</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><div id=mouseMarker aria-hidden="true"></div><script>
@@ -636,9 +636,9 @@ let dust=new T.BufferGeometry,pts=[];for(let i=0;i<650;i++)pts.push(rnd()*56-9,r
 let x,y,v,u,f,ground,wall,lock,buffer,grace,cp=0,won,clock=0,cx,cy,keys={},spin,dead,stride=0,coast,hold,peak,charge,heading;
 function spawn(full=false){clearInput();resetWild();reset45();reset44();if(chase){reset41();resetClimb();resetBot()}if(soldier)resetBot();if(full)cp=0;x=race?(cp||-20):(cp?36:-20);y=race?0:cp?9:0;v=u=wall=lock=buffer=grace=spin=dead=coast=hold=peak=charge=heading=0;ground=true;won=false;f=1;cx=x+W*(wild?-.035:chase?-.055:.21);cy=rails?3.88:y+1.35;$('end').hidden=true;for(let a of shots)S.remove(a.o);shots=[];for(let e of enemies)e.time=1.6}
 function fall(){torso.rotation.z=0;dead=1;clearInput();$('info').textContent='';hero.position.set(x,y,0)}
-let layer=[37,38,39,40,41,42,43].includes(Number(new URLSearchParams(location.search).get('test')))?Number(new URLSearchParams(location.search).get('test')):50,nextLayer=null;
+let layer=[36,37,38,39,40,41,42,43].includes(Number(new URLSearchParams(location.search).get('test')))?Number(new URLSearchParams(location.search).get('test')):50,nextLayer=null;
 // Only explicitly built courses count as distinct layers.
-const builtLayers=new Set([50,49,48,47,46,45,44,43,42,41,40,39,38,37]);
+const builtLayers=new Set([50,49,48,47,46,45,44,43,42,41,40,39,38,37,36]);
 function courseId(n){return builtLayers.has(n)?n:50}
 const outside=new T.Scene();
 outside.background=new T.Color(0xffd5a0);
@@ -817,9 +817,10 @@ cave.add(new T.HemisphereLight(0xd4e5ff,0x72605a,1.56));
 const moon=new T.DirectionalLight(0xd1e4ff,2.05);moon.position.set(-5,10,3);cave.add(moon);
 const length40=144;
 const length37=2*length40;
-function routeLength40(){return layer===37?length37:length40}
-function narrowCourse40(){return layer===37||layer===38}
-function caveCourse40(){return layer>=37&&layer<=40}
+const length36=108;
+function routeLength40(){return layer===36?length36:layer===37?length37:length40}
+function narrowCourse40(){return layer===36||layer===37||layer===38}
+function caveCourse40(){return layer>=36&&layer<=40}
 function path38(d){return 3.7*Math.sin(.217*d+.25)+1.18*Math.sin(.426*d-.56)}
 function width38(d){
  let w=1;
@@ -937,6 +938,132 @@ function poseSprint39(dt){
   sx-=.14*Math.cos(theta);sy+=.14*Math.sin(theta);
  });
 }
+// Floor 36: two original striped demon tigers, approaching from the exit side.
+function tiger36Model(i){
+ const base=group(cave),body=group(base),head=group(body);
+ const fur=i?0xb96c25:0xd8862d,dark=0x211923,cream=0xe8d2ab;
+ const part=(p,x,y,z,a,b,c,color,angle=0)=>{const m=oval(p,x,y,z,a,b,c,color);m.rotation.z=angle;return m};
+ // Dark irregular bands follow the actual ellipsoid surface, rather than floating above it.
+ function stripes(p,cx,cy,rx,ry,rz,positions){
+  for(const [j,b] of positions.entries()){
+   const pts=[],indices=[];
+   for(let k=0;k<=20;k++){
+    const theta=-2.05+4.10*k/20,center=b+.065*Math.sin(theta*2.2+j*1.7);
+    const width=.065*(.45+.55*Math.cos(theta*.65)**2);
+    for(const side of [-1,1]){
+     const local=Math.max(-rx*.98,Math.min(rx*.98,center+side*width));
+     const r=Math.sqrt(Math.max(0,1-(local/rx)**2));
+     pts.push(cx+local,cy+(ry+.009)*r*Math.cos(theta), (rz+.009)*r*Math.sin(theta));
+    }
+    if(k<20){const n=k*2;indices.push(n,n+1,n+2,n+1,n+3,n+2)}
+   }
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(indices);g.computeVertexNormals();
+   p.add(new T.Mesh(g,new T.MeshStandardMaterial({color:dark,roughness:.85,side:T.DoubleSide})));
+  }
+ }
+ part(body,-.07,1.02,0,1.02,.48,.39,fur);
+ stripes(body,-.07,1.02,1.02,.48,.39,[-.75,-.52,-.25,.04,.33,.60,.79]);
+ part(body,.53,1.09,0,.51,.52,.41,fur);
+ stripes(body,.53,1.09,.51,.52,.41,[-.30,-.05,.21]);
+ part(body,-.12,.79,0,.74,.22,.315,cream);
+ head.position.set(1.03,1.33,0);
+ part(head,0,0,0,.43,.38,.36,fur);
+ stripes(head,0,0,.43,.38,.36,[-.23,-.01,.18]);
+ for(const sign of [-1,1]){
+  part(head,-.17,.31,sign*.24,.13,.14,.09,dark);
+  part(head,-.14,.32,sign*.265,.075,.085,.045,cream);
+  part(head,.23,-.10,sign*.16,.26,.19,.19,cream);
+  part(head,.22,.085,sign*.285,.11,.072,.043,dark,-.19);
+  const eye=part(head,.25,.087,sign*.309,.067,.039,.024,0xff512f,-.19);eye.material.emissive.setHex(0xb5220b);eye.material.emissiveIntensity=.8;
+ }
+ part(head,.43,-.08,0,.11,.088,.14,0x21151a);
+ const jaw=group(head);jaw.position.set(.14,-.155,0);
+ part(jaw,.12,-.085,0,.25,.082,.20,cream);
+ part(jaw,.15,-.05,0,.21,.045,.16,0x491d29);
+ for(const side of [-1,1]){
+  const fang=obj(head,.35,-.22,side*.12,.055,.16,.055,0xffecd0,new T.ConeGeometry(1,1,10));fang.rotation.z=Math.PI;
+ }
+ const legs=[],tail=[];
+ for(const front of [false,true])for(const side of [-1,1]){
+  const upper=part(base,0,0,0,.155,1,.142,fur),lower=part(base,0,0,0,.112,1,.105,fur);
+  const paw=part(base,0,0,0,.18,.105,.14,cream);
+  const bands=[part(upper,0,.32,0,1.015,.075,1.015,dark),part(upper,0,-.26,0,1.015,.075,1.015,dark)];
+  legs.push({front,side,upper,lower,paw});
+ }
+ for(let j=0;j<13;j++){
+  const r=.105-j*.004;
+  tail.push(part(body,0,0,0,.13,r,r,j%3===2||j>10?dark:fur));
+ }
+ const shadow=obj(cave,0,.023,0,1.45,.022,.48,0x202637,ball,false);
+ function pose(t,air,attack,opening){
+  const ph=t*17+i*2.1,bob=air?0:.055*Math.sin(ph*2);
+  body.position.y=bob;body.rotation.z=air?.10:0;
+  head.rotation.z=attack?-.12:.045*Math.sin(ph);
+  jaw.rotation.z=attack?-.30-.18*opening:-.03;
+  tail.forEach((m,j)=>{m.position.set(-.94-j*.104,1.02-j*.027+.19*Math.sin(ph*.3-j*.39),.08*Math.sin(ph*.5-j*.34));m.rotation.z=-.26-.38*Math.cos(ph*.3-j*.39)});
+  function bone(o,x1,y1,x2,y2,z){
+   o.position.set((x1+x2)/2,(y1+y2)/2,z);o.scale.y=Math.hypot(x2-x1,y2-y1)*.63;o.rotation.z=Math.atan2(y2-y1,x2-x1)-Math.PI/2;
+  }
+  for(const {front,side,upper,lower,paw} of legs){
+   const a=ph+(front?0:Math.PI)+(side>0?0:1.2),z=side*.24;
+   const ax=front?.58:-.67,ay=1.04+bob;
+   const fx=ax+(air?(front?.58:-.48):Math.cos(a)*.55),fy=air?.38:.09+Math.max(0,-Math.sin(a))*.34;
+   const kx=(ax+fx)/2+(front?-.17:.20),ky=(ay+fy)/2;
+   bone(upper,ax,ay,kx,ky,z);bone(lower,kx,ky,fx,fy,z);paw.position.set(fx+.06,fy,z);
+  }
+ }
+ base.visible=shadow.visible=false;
+ return {base,shadow,pose,d:0,lane:0,y:0,v:0,time:0,active:false,passed:false,react:-1,release:i?44:0,start:i?length36:43};
+}
+const tigers36=[0,1].map(tiger36Model);
+function resetTigers36(){
+ for(const a of tigers36){
+  a.d=a.start;a.lane=0;a.y=a.v=a.time=0;a.active=a.passed=false;a.react=-1;
+  a.base.visible=a.shadow.visible=layer===36;
+ }
+}
+function nextTiger36(){return tigers36.find(a=>!a.passed)}
+function stepSprint36(dt){
+ const a=nextTiger36(),gap=a?a.d-distance40:Infinity;
+ sprint39=!!a&&gap<=19&&gap>=-1.8;
+ const cap=(ground?sprint39:boostAir39)?10.5:7,delta=(sprint39?7:6)*dt;
+ u+=Math.max(-delta,Math.min(delta,cap-u));
+}
+function stepTigers36(dt){
+ for(const a of tigers36){
+  if(!a.active&&distance40>=a.release)a.active=true;
+  if(!a.active)continue;
+  const gap=a.d-distance40;
+  a.time+=dt;a.d-=4.65*dt;
+  if(!a.passed){
+   const delta=lane40-a.lane;
+   a.lane=fitLane(a.d,a.lane+Math.max(-10*dt,Math.min(10*dt,delta)));
+   if(!ground&&boostAir39&&gap<=16&&gap>0&&a.react===-1)a.react=.15;
+   if(a.react>=0){
+    a.react-=dt;
+    if(a.react<=0){a.v=6.4;a.react=-2}
+   }
+  }
+  if(a.y>0||a.v>0){a.v-=22*dt;a.y=Math.max(0,a.y+a.v*dt);if(!a.y)a.v=0}
+  const rel=a.d-distance40;
+  const lateral=path40(a.d)+a.lane-path40(distance40)-lane40;
+  if(!a.passed&&rel<1.55&&rel>-1.5&&Math.abs(lateral)<1.08&&y<a.y+1.94){
+   cause39='魔獣トラ';dead=1;clearInput();return;
+  }
+  if(rel<=-1.5)a.passed=true;
+ }
+}
+function poseTigers36(){
+ for(const a of tigers36){
+  const gap=a.d-distance40,visible=gap>-15&&gap<31;
+  a.base.visible=a.shadow.visible=visible;
+  a.base.position.set(path40(a.d)+a.lane,a.y,-a.d);
+  a.base.rotation.y=Math.PI*1.5-Math.atan(slope40(a.d));
+  a.shadow.position.set(a.base.position.x,.024,-a.d);
+  a.shadow.rotation.y=a.base.rotation.y;
+  a.pose(a.time,a.y>0,!a.passed&&gap<8,Math.max(0,1-gap/8));
+ }
+}
 const runner40=group(cave),blue40=group(cave);
 const gaze40=group(torso);gaze40.position.y=.51;
 for(const part of [...torso.children]){
@@ -970,7 +1097,7 @@ function reset37(){
   a.base.visible=a.shadow.visible=layer===37;
   a.star.visible=a.guide.visible=false;
  }
- blue40.visible=shadow40[1].visible=layer!==37&&layer!==39;
+ blue40.visible=shadow40[1].visible=layer===40||layer===38;
 }
 function lane37(d,side){return laneLimit(d)*.72*side}
 function pose37(){
@@ -1139,13 +1266,14 @@ function raid39(dt){
 }
 
 function reset40(){
- broad40.road.visible=!narrowCourse40();narrow38.road.visible=layer===38;narrow37.road.visible=layer===37;
- fire40=(layer===37?narrow37:layer===38?narrow38:broad40).fire40;
+ broad40.road.visible=!narrowCourse40();narrow38.road.visible=layer===38||layer===36;narrow37.road.visible=layer===37;
+ fire40=(layer===37?narrow37:(layer===38||layer===36)?narrow38:broad40).fire40;
  arch40.position.set(path40(routeLength40()),0,-routeLength40());
  reset37();
  reset39();
  resetPair39();
  resetSprint39();
+ resetTigers36();
  clearInput();resetClimb();ground=true;won=false;dead=spin=buffer=v=u=y=0;
  distance40=lane40=velocity40=play40=turn40=0;enemyLane40=-.6;started40=locked40=false;
  next40=2.2;flight40=-1;star40.visible=guide40.visible=false;
@@ -1165,7 +1293,7 @@ function renderPose40(dt,dir){
  hero.rotation.z=dead?Math.min(1,(1-dead)*4)*1.54:0;
  hero.position.y=dead?.19:0;
  climbPose(dt,[{t:0,a:-1000,b:1000}]);
- if(layer===39)poseSprint39(dt);
+ if(layer===39||layer===36)poseSprint39(dt);
  const glance=Math.max(0,Math.sin(Math.PI*(play40-turn40)/.84));
  const look=turn40>0&&play40-turn40<.84&&ground&&!dead?glance*glance:0;
  gaze40.rotation.y=look*1.56;torso.rotation.y=look*.77;
@@ -1174,14 +1302,21 @@ function renderPose40(dt,dir){
  enemy40.chest.rotation.z=-.29;enemy40.flash.visible=locked40;
  enemy40.legs.forEach((leg,k)=>{leg.rotation.z=(k?1:-1)*Math.sin(phase)*.88;enemy40.arms[k].rotation.z=locked40&&k?2.45:-leg.rotation.z+.3});
  if(layer===37)pose37();
+ if(layer===36)poseTigers36();
  const tx=narrowCourse40()?(path40(d-2)+2*path40(d)+path40(d+3))/4+lane40*.2:path40(d+1.8)+lane40*.26;
- const half=Math.max(5.9,6.3*viewH/viewW),aspect=viewW/viewH;
+ const half=Math.max(layer===36?6.9:5.9,6.3*viewH/viewW),aspect=viewW/viewH;
  Object.assign(over,{left:-half*aspect,right:half*aspect,top:half,bottom:-half});over.updateProjectionMatrix();
- over.position.set(tx,17,12-d-1.25);over.lookAt(tx,0,-d-1.25);
+ const ahead=layer===36?2.8:1.25;
+ over.position.set(tx,17,12-d-ahead);over.lookAt(tx,0,-d-ahead);
  lanterns.forEach((l,i)=>{const j=8*(Math.floor(d/8)+Math.floor(i/2));l.position.set(path40(j)+(i%2?1:-1)*(laneLimit(j)+.46),1.24,-j)});
  fire40.forEach((m,i)=>m.scale.y=.31+.05*Math.sin(clock*14+i));
  $('bar').style.transform='scaleX('+d/routeLength40()+')';$('bar').style.background='#ffca67';
  $('status').textContent=Math.floor(100*d/routeLength40())+' %';
+ if(layer===36){
+  const a=nextTiger36(),gap=a?a.d-d:Infinity;
+  $('info').textContent=dead?'魔獣トラに噛まれた！':!started40?'魔獣トラ2頭が正面から来る　大ジャンプでかわせ':!a?'光の門へ！':!ground?'':gap<=11&&u>=9.8?'今だ！ 大ジャンプ！':gap<=19?'魔獣が迫る！ 自動加速中':'前方に注意　魔獣トラを跳び越えろ';
+  return;
+ }
  if(layer===39){
   const b=obstacles39[passed39],gap=b?b.d-d:Infinity;
   $('status').textContent=Math.floor(100*d/length40)+' %　速度 '+(started40?u/7:1).toFixed(1)+'×';
@@ -1202,17 +1337,18 @@ function step40(dt){
  clock+=dt;
  if(started40){
   play40+=dt;
-  if(layer===39)stepSprint39(dt);else u=Math.min(7,play40*5);
+  if(layer===39)stepSprint39(dt);else if(layer===36)stepSprint36(dt);else u=Math.min(7,play40*5);
   const previousDistance=distance40;
   distance40=Math.min(routeLength40(),distance40+dt*u);stride+=dt*u*4.2;
   velocity40+=(dir*5.8-velocity40)*Math.min(1,dt*14);
   lane40=fitLane(distance40,lane40+velocity40*dt);
   enemyLane40+=((locked40?shotLane40:lane40)-enemyLane40)*dt*(locked40?7:1.8);
-  if(buffer>0&&ground){boostAir39=layer===39&&sprint39&&u>=9.8;ground=false;v=boostAir39?13.5:9.1;buffer=0}
+  if(buffer>0&&ground){boostAir39=(layer===39||layer===36)&&sprint39&&u>=9.8;ground=false;v=boostAir39?13.5:9.1;buffer=0}
   buffer-=dt;v-=22*dt;y=Math.max(0,y+v*dt);if(y===0){ground=true;v=0}
   if(layer===38)raid39(dt);
   if(layer===39){checkHurdles39(previousDistance);if(!dead)raidPair39(dt)}
   else if(layer===37)attack37(dt);
+  else if(layer===36)stepTigers36(dt);
   else {
   next40-=dt;
   if(next40<=.85&&!locked40){locked40=true;shotLane40=lane40;turn40=play40;guide40.visible=true}
@@ -1237,6 +1373,7 @@ function step40(dt){
 
 function setupLayer(){resetClimb();
  if(layer!==39){resetSprint39();resetPair39()}
+ if(layer!==36)resetTigers36();
  gaze40.rotation.y=torso.rotation.y=0;
  for(const m of scarf)m.position.z=0;
  S.add(enemy40.model);enemy40.model.scale.x=1;
