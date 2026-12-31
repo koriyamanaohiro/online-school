@@ -56,7 +56,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 #depth{background:#102031;color:#ffd389;border:1px solid #c0e3f477;border-radius:8px;padding:5px 8px;cursor:pointer;touch-action:auto;letter-spacing:0;max-width:110px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.31.30</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.31.31</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
@@ -1034,6 +1034,63 @@ const ring39=halo39(impact39,0xffbf43,.052);
 const fire39=obj(impact39,0,.16,0,1,1,1,0xffdc65,ball,false);
 const from39=new T.Vector3(),to39=new T.Vector3();
 let due39,mark39,attack39,cause39,blast39;
+// Floor 39 uses its own two-drone squad and distance-based attacks,
+// so the auto-sprint speed changes do not shift the impact away from its warning circle.
+const pair39=[[10,36,88,139],[14,62,92,114]].map((schedule,i)=>{
+ const drone=drone39.clone(),sight=sight39.clone(),bolt=bolt39.clone(),impact=impact39.clone();
+ cave.add(drone,sight,bolt,impact);
+ drone.visible=sight.visible=bolt.visible=impact.visible=false;
+ return {i,schedule,drone,sight,bolt,impact,from:new T.Vector3(),to:new T.Vector3(),index:0,mark:0,blast:1};
+});
+function resetPair39(){
+ for(const a of pair39){
+  a.index=0;a.mark=0;a.blast=1;
+  a.drone.visible=layer===39;
+  a.sight.visible=a.bolt.visible=a.impact.visible=false;
+ }
+}
+function posePair39(){
+ for(const a of pair39){
+  const side=a.i?1:-1,phase=play40*1.7+a.i*2.1,back=distance40-(a.i?3.8:2.45);
+  a.drone.position.set(path40(back)+side*(2.04+.28*Math.sin(phase)),3.10+.18*Math.sin(clock*4+a.i*1.7),-back);
+  a.drone.rotation.set(0,0,side*.10+.13*Math.sin(phase));
+  for(const i of [5,8])a.drone.children[i].rotation.y=clock*47+phase;
+  a.drone.children[2].scale.x=a.sight.visible?.52:.23;
+ }
+}
+function burstPair39(dt){
+ for(const a of pair39){
+  a.blast+=dt;a.impact.visible=a.blast<.4;
+  if(a.impact.visible){
+   a.impact.children[0].scale.setScalar(.21+a.blast*3.65);
+   a.impact.children[1].scale.setScalar(Math.max(0,1-a.blast*3.8)*.94);
+  }
+ }
+}
+function raidPair39(dt){
+ burstPair39(dt);posePair39();
+ for(const a of pair39){
+  const at=a.schedule[a.index]??Infinity,gap=at-distance40;
+  if(gap<=8.5&&!a.sight.visible){
+   a.mark=fitLane(at,lane40);a.to.set(path40(at)+a.mark,.04,-at);
+   a.sight.position.copy(a.to);a.sight.visible=true;
+  }
+  if(!a.sight.visible)continue;
+  a.sight.children[0].scale.setScalar(.16+.79*Math.max(0,gap/8.5));
+  if(gap<=5.0){
+   if(!a.bolt.visible){a.from.copy(a.drone.position);a.bolt.visible=true}
+   const t=Math.min(1,1-gap/5);
+   a.bolt.position.lerpVectors(a.from,a.to,t);a.bolt.position.y+=1.7*t*(1-t);
+  }
+  if(gap<=0){
+   a.sight.visible=a.bolt.visible=false;
+   a.impact.position.copy(a.to);a.blast=0;a.index++;
+   if(Math.abs(lane40-a.mark)<1.12&&y<1.05){
+    cause39='ドローンの弾';dead=1;clearInput();return;
+   }
+  }
+ }
+}
 function reset39(){
  drone39.visible=layer===38;
  sight39.visible=bolt39.visible=impact39.visible=false;
@@ -1082,6 +1139,7 @@ function reset40(){
  arch40.position.set(path40(routeLength40()),0,-routeLength40());
  reset37();
  reset39();
+ resetPair39();
  resetSprint39();
  clearInput();resetClimb();ground=true;won=false;dead=spin=buffer=v=u=y=0;
  distance40=lane40=velocity40=play40=turn40=0;enemyLane40=-.6;started40=locked40=false;
@@ -1092,6 +1150,7 @@ function reset40(){
 }
 function renderPose40(dt,dir){
  if(layer===38)moveDrone39();
+ if(layer===39)posePair39();
  const d=distance40,back=d-4.35;
  runner40.position.set(path40(d)+lane40,y,-d);
  runner40.rotation.y=Math.PI/2-Math.atan(slope40(d)+velocity40/7)*.83;
@@ -1121,7 +1180,7 @@ function renderPose40(dt,dir){
  if(layer===39){
   const b=obstacles39[passed39],gap=b?b.d-d:Infinity;
   $('status').textContent=Math.floor(100*d/length40)+' %　速度 '+(started40?u/7:1).toFixed(1)+'×';
-  $('info').textContent=dead?'障害物にぶつかった！':!started40?'左右どちらかで出発　障害物の手前で自動加速':!b?'光の門へ！':!ground?'':sprint39&&u<9.8?'自動加速中…':gap<=7.5&&gap>=3.4?'金色の線で大ジャンプ！':gap<3.4?'今すぐジャンプ！':sprint39?'加速走行中　金色の線がジャンプの目印':'通常走行中';
+  $('info').textContent=dead?cause39+'に当たった！':!started40?'ドローン2台に注意　左右どちらかで出発':ground&&gap<=7.5&&gap>=3.4&&u>=9.8?'金色の線で大ジャンプ！':ground&&gap<3.4?'今すぐジャンプ！':pair39.some(a=>a.sight.visible)?'ドローン！ 黄色い円から離れろ！':!b?'光の門へ！':!ground?'':sprint39&&u<9.8?'自動加速中…':sprint39?'加速走行中　金色の線がジャンプの目印':'通常走行中';
   return;
  }
  if(layer===37){
@@ -1132,7 +1191,7 @@ function renderPose40(dt,dir){
 }
 function step40(dt){
  if(won)return;
- if(dead){if(layer===38)burst39(dt);dead=Math.max(0,dead-dt);if(!dead)reset40();else renderPose40(dt,0);return}
+ if(dead){if(layer===38)burst39(dt);if(layer===39)burstPair39(dt);dead=Math.max(0,dead-dt);if(!dead)reset40();else renderPose40(dt,0);return}
  const dir=Number(!!(keys.right||keys.KeyD||keys.ArrowRight))-Number(!!(keys.left||keys.KeyA||keys.ArrowLeft));
  if(dir||buffer>0)started40=true;
  clock+=dt;
@@ -1147,7 +1206,7 @@ function step40(dt){
   if(buffer>0&&ground){boostAir39=layer===39&&sprint39&&u>=9.8;ground=false;v=boostAir39?13.5:9.1;buffer=0}
   buffer-=dt;v-=22*dt;y=Math.max(0,y+v*dt);if(y===0){ground=true;v=0}
   if(layer===38)raid39(dt);
-  if(layer===39)checkHurdles39(previousDistance);
+  if(layer===39){checkHurdles39(previousDistance);if(!dead)raidPair39(dt)}
   else if(layer===37)attack37(dt);
   else {
   next40-=dt;
@@ -1172,7 +1231,7 @@ function step40(dt){
 }
 
 function setupLayer(){resetClimb();
- if(layer!==39)resetSprint39();
+ if(layer!==39){resetSprint39();resetPair39()}
  gaze40.rotation.y=torso.rotation.y=0;
  for(const m of scarf)m.position.z=0;
  S.add(enemy40.model);enemy40.model.scale.x=1;
