@@ -55,11 +55,16 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 /* Desktop controls */
 #touch{display:block}#hand{display:inline-block}footer span{display:none}
 #depth{background:#102031;color:#ffd389;border:1px solid #c0e3f477;border-radius:8px;padding:5px 8px;cursor:pointer;touch-action:auto;letter-spacing:0;max-width:110px}
+/* The canvas never needs to intercept input. Show a mouse-position marker even
+   when the OS temporarily hides its own pointer during keyboard use. */
+#stage canvas{pointer-events:none}
+#mouseMarker{position:fixed;z-index:100;pointer-events:none;width:16px;height:16px;border:2px solid #fff8df;border-radius:50%;box-shadow:0 0 0 1px #192537,0 1px 4px #000;transform:translate(-50%,-50%);display:none}
+#mouseMarker.visible{display:block}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.31.31</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.31.32</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
-</main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><script>
+</main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><div id=mouseMarker aria-hidden="true"></div><script>
 /*
 The MIT License
 
@@ -1286,7 +1291,7 @@ $('again').onclick=()=>{
  setupLayer();
 };
 
-onkeydown=e=>{if(won)return;keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)buffer=.16}if(e.code==='KeyR'){if(caveCourse40())reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};onkeyup=e=>keys[e.code]=false;
+onkeydown=e=>{if(won)return;if(e.target?.tagName==='SELECT')return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)buffer=.16}if(e.code==='KeyR'){if(caveCourse40())reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};onkeyup=e=>keys[e.code]=false;
 let pad=$('touch'),active='',pointer=null;
 function press(id){if(active===id)return;if(active){keys[active]=false;$(active).className=''}active=id;if(id){keys[id]=true;$(id).className='down';}}
 for(const type of ['contextmenu','selectstart','dragstart','touchstart']){
@@ -1295,17 +1300,17 @@ for(const type of ['contextmenu','selectstart','dragstart','touchstart']){
 let origin=0,lifted=false,rotated=false;
 function upAxis(e){return rotated?e.clientX:-e.clientY}
 pad.onpointerdown=e=>{
- e.preventDefault();
  if(e.button!==0||e.ctrlKey||dead>0||won||!['left','right'].includes(e.target.id))return;
+ e.preventDefault();
  releasePad();
  pointer=e.pointerId;touchPointer=e.pointerType==='touch';
- try{pad.setPointerCapture(pointer)}catch{}
+ if(touchPointer){try{pad.setPointerCapture(pointer)}catch{}}
  rotated=window.innerHeight>window.innerWidth&&document.body.classList.contains('manual');
  origin=upAxis(e);lifted=false;press(e.target.id);
 };
-pad.onpointermove=e=>{
+function movePad(e){
  if(pointer!==e.pointerId||!active)return;
- if(e.buttons===0&&!touchPointer){releasePad();return}
+ if(!touchPointer&&!(e.buttons&1)){releasePad();return}
  const r=pad.getBoundingClientRect(),pos=rotated?e.clientY-r.top:e.clientX-r.left;
  const mid=(rotated?r.height:r.width)/2;
  const id=pos<mid-6?'left':pos>mid+6?'right':active;
@@ -1313,7 +1318,8 @@ pad.onpointermove=e=>{
  const dy=(upAxis(e)-origin)*(window.visualViewport?.scale||1);
  if(!lifted&&dy>=24){buffer=.17;lifted=true;$(active).className='down lift'}
  else if(lifted&&dy<=8){lifted=false;$(active).className='down'}
-};
+}
+window.addEventListener('pointermove',movePad,true);
 let touchPointer=false;
 function releasePad(){
  const previous=pointer;
@@ -1329,6 +1335,17 @@ for(const name of ['touchend','touchcancel'])window.addEventListener(name,e=>{
  if(touchPointer&&e.touches.length===0)releasePad();
 },{capture:true,passive:true});
 for(const name of ['blur','pagehide','pageshow','orientationchange','visibilitychange'])window.addEventListener(name,clearInput,true);
+// A mouse drag never locks the pointer; recover from a release outside the page.
+const mouseMarker=$('mouseMarker');
+function showMouseMarker(e){
+ if(e.pointerType!=='mouse'){mouseMarker.classList.remove('visible');return}
+ mouseMarker.style.left=e.clientX+'px';mouseMarker.style.top=e.clientY+'px';
+ mouseMarker.classList.add('visible');
+}
+function hideMouseMarker(){mouseMarker.classList.remove('visible')}
+for(const name of ['pointermove','pointerdown'])window.addEventListener(name,showMouseMarker,true);
+window.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!e.relatedTarget){hideMouseMarker();if(!touchPointer)releasePad()}},true);
+for(const name of ['blur','pagehide'])window.addEventListener(name,hideMouseMarker,true);
 let lefty=false;$('hand').onclick=()=>{clearInput();lefty=!lefty;pad.style.marginLeft=lefty?'0':'auto';$('hand').textContent=lefty?'右手用へ':'左手用へ'};
 function step(dt){
 if(caveCourse40()){step40(dt);return}
@@ -1438,6 +1455,6 @@ function draw(){
  R.render(S,sight);R.setScissorTest(false);R.setViewport(0,0,viewW,viewH);
 }
 for(const n of [...builtLayers].sort((a,b)=>b-a)){const o=document.createElement('option');o.value=String(n);o.textContent='第'+n+'層';$('depth').append(o)}
-$('depth').onchange=()=>{const n=Number($('depth').value);if(builtLayers.has(n)){clearInput();layer=n;setupLayer()}};
+$('depth').onchange=()=>{const n=Number($('depth').value);if(builtLayers.has(n)){clearInput();layer=n;setupLayer();$('depth').blur()}};
 if(layer)setupLayer();else finish();step(1/120);let last=performance.now(),acc=0;function frame(t){acc+=Math.min(.06,(t-last)/1000);last=t;if(rotatePrompt.offsetWidth){acc=0;clearInput()}while(acc>=1/120){step(1/120);acc-=1/120}if(!layer){C.position.set(0,4,20);C.lookAt(0,1,0)}draw();requestAnimationFrame(frame)}requestAnimationFrame(frame)
 </script></html>
