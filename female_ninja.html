@@ -61,7 +61,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 #mouseMarker{position:fixed;z-index:100;pointer-events:none;width:16px;height:16px;border:2px solid #fff8df;border-radius:50%;box-shadow:0 0 0 1px #192537,0 1px 4px #000;transform:translate(-50%,-50%);display:none}
 #mouseMarker.visible{display:block}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v12.31.33</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v12.31.34</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><div id=mouseMarker aria-hidden="true"></div><script>
@@ -636,9 +636,9 @@ let dust=new T.BufferGeometry,pts=[];for(let i=0;i<650;i++)pts.push(rnd()*56-9,r
 let x,y,v,u,f,ground,wall,lock,buffer,grace,cp=0,won,clock=0,cx,cy,keys={},spin,dead,stride=0,coast,hold,peak,charge,heading;
 function spawn(full=false){clearInput();resetWild();reset45();reset44();if(chase){reset41();resetClimb();resetBot()}if(soldier)resetBot();if(full)cp=0;x=race?(cp||-20):(cp?36:-20);y=race?0:cp?9:0;v=u=wall=lock=buffer=grace=spin=dead=coast=hold=peak=charge=heading=0;ground=true;won=false;f=1;cx=x+W*(wild?-.035:chase?-.055:.21);cy=rails?3.88:y+1.35;$('end').hidden=true;for(let a of shots)S.remove(a.o);shots=[];for(let e of enemies)e.time=1.6}
 function fall(){torso.rotation.z=0;dead=1;clearInput();$('info').textContent='';hero.position.set(x,y,0)}
-let layer=[36,37,38,39,40,41,42,43].includes(Number(new URLSearchParams(location.search).get('test')))?Number(new URLSearchParams(location.search).get('test')):50,nextLayer=null;
+let layer=[35,36,37,38,39,40,41,42,43].includes(Number(new URLSearchParams(location.search).get('test')))?Number(new URLSearchParams(location.search).get('test')):50,nextLayer=null;
 // Only explicitly built courses count as distinct layers.
-const builtLayers=new Set([50,49,48,47,46,45,44,43,42,41,40,39,38,37,36]);
+const builtLayers=new Set([50,49,48,47,46,45,44,43,42,41,40,39,38,37,36,35]);
 function courseId(n){return builtLayers.has(n)?n:50}
 const outside=new T.Scene();
 outside.background=new T.Color(0xffd5a0);
@@ -817,10 +817,10 @@ cave.add(new T.HemisphereLight(0xd4e5ff,0x72605a,1.56));
 const moon=new T.DirectionalLight(0xd1e4ff,2.05);moon.position.set(-5,10,3);cave.add(moon);
 const length40=144;
 const length37=2*length40;
-const length36=108;
-function routeLength40(){return layer===36?length36:layer===37?length37:length40}
+const length35=84,length36=108;
+function routeLength40(){return layer===35?length35:layer===36?length36:layer===37?length37:length40}
 function narrowCourse40(){return layer===36||layer===37||layer===38}
-function caveCourse40(){return layer>=36&&layer<=40}
+function caveCourse40(){return layer>=35&&layer<=40}
 function path38(d){return 3.7*Math.sin(.217*d+.25)+1.18*Math.sin(.426*d-.56)}
 function width38(d){
  let w=1;
@@ -1064,6 +1064,134 @@ function poseTigers36(){
   a.pose(a.time,a.y>0,!a.passed&&gap<8,Math.max(0,1-gap/8));
  }
 }
+// Floor 35: a pair of enormous gorillas with shifting, intermittent gaps.
+function gorilla35Model(i){
+ const base=group(cave),body=group(base),head=group(body);
+ const fur=i?0x484952:0x383942,shade=0x202228,skin=0x77777b,muzzle=0x575258;
+ const part=(p,x,y,z,a,b,c,col,ang=0)=>{const m=oval(p,x,y,z,a,b,c,col);m.rotation.z=ang;return m};
+ part(body,-.06,1.45,0,.59,.66,.68,fur);
+ part(body,-.03,2.08,0,.68,.85,.80,fur,.12);
+ part(body,.02,2.52,0,.61,.44,.90,fur);
+ for(const side of [-1,1]){
+  part(body,.46,2.18,side*.35,.27,.42,.35,skin,-.12);
+  part(body,.19,2.58,side*.64,.44,.43,.38,fur);
+ }
+ part(body,.39,1.66,0,.30,.39,.49,skin);
+ head.position.set(.08,2.85,0);
+ part(head,-.01,.10,0,.45,.51,.46,fur);
+ part(head,.30,.06,0,.31,.40,.38,shade);
+ part(head,.44,-.15,0,.26,.25,.32,muzzle);
+ part(head,.55,-.04,0,.16,.13,.22,skin);
+ for(const side of [-1,1]){
+  part(head,-.08,.05,side*.43,.105,.16,.09,fur);
+  part(head,.41,.18,side*.20,.17,.10,.15,shade,-.18);
+  const eye=part(head,.51,.13,side*.20,.057,.035,.046,0xff542f);eye.material.emissive.setHex(0xd72d09);eye.material.emissiveIntensity=.75;
+  part(head,.67,-.04,side*.065,.035,.04,.044,shade);
+ }
+ const jaw=group(head);jaw.position.set(.32,-.18,0);
+ part(jaw,.17,-.13,0,.25,.13,.29,muzzle);
+ part(jaw,.19,-.038,0,.215,.055,.245,0x34202a);
+ for(const side of [-1,1]){
+  part(jaw,.23,.015,side*.13,.055,.06,.055,0xe4d9bc);
+  const fang=obj(head,.58,-.19,side*.17,.066,.16,.066,0xe4dcc5,new T.ConeGeometry(1,1,10));fang.rotation.z=Math.PI;
+ }
+ const limbs=[];
+ for(const side of [-1,1]){
+  const upper=part(body,0,0,0,.255,1,.255,fur),fore=part(body,0,0,0,.235,1,.235,fur),fist=part(body,0,0,0,.26,.24,.24,shade);
+  const thigh=part(base,0,0,0,.31,1,.29,fur),shin=part(base,0,0,0,.23,1,.22,fur),foot=part(base,0,0,0,.30,.16,.23,shade);
+  limbs.push({side,upper,fore,fist,thigh,shin,foot});
+ }
+ function bone(o,a,b,w){
+  o.position.copy(a).add(b).multiplyScalar(.5);o.scale.y=a.distanceTo(b)*.62;
+  o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());
+ }
+ const V=(x,y,z)=>new T.Vector3(x,y,z);
+ function pose(t,roar){
+  const phase=t*7.5+i*.85,bob=.065*Math.sin(phase*2);
+  body.position.y=bob;head.rotation.z=.05*Math.sin(phase)-(roar?.10:0);
+  jaw.rotation.z=roar?-.65-.12*Math.sin(phase):-.10-.10*Math.max(0,Math.sin(phase*.4));
+  for(const {side,upper,fore,fist,thigh,shin,foot} of limbs){
+   // Alternate fists: reach away from the chest, then beat the chest.
+   const beat=.5+.5*Math.cos(t*9.1+(side<0?Math.PI:0)+i*.8);
+   const shoulder=V(.10,2.48,side*.77),elbow=V(.20+.19*beat,2.02+.18*beat,side*(.93+.13*(1-beat)));
+   const hand=V(.60+.12*(1-beat),2.15+.20*(1-beat),side*(.32+.44*(1-beat)));
+   bone(upper,shoulder,elbow);bone(fore,elbow,hand);fist.position.copy(hand);
+   const a=phase+(side<0?Math.PI:0),hip=V(-.09,1.25+bob,side*.37);
+   const toe=V(.08+.36*Math.cos(a),.16+.15*Math.max(0,-Math.sin(a)),side*.38),knee=V(toe.x*.53+.15,.66,side*.42);
+   bone(thigh,hip,knee);bone(shin,knee,toe);foot.position.copy(toe);foot.position.x+=.08;
+  }
+ }
+ const shadow=obj(cave,0,.025,0,.75,.022,1.13,0x202637,ball,false);
+ base.visible=shadow.visible=false;
+ return {base,shadow,pose,side:i?1:-1,x:0};
+}
+const gorillas35=[0,1].map(gorilla35Model);
+let gorD35=54,gorGap35=0,gorCenter35=0,gorPassed35=false,roarClock35=-1,roarUntil35=0;
+function resetGorillas35(){
+ gorD35=54;gorGap35=.2;gorCenter35=0;gorPassed35=false;roarClock35=-1;roarUntil35=0;
+ for(const a of gorillas35)a.base.visible=a.shadow.visible=layer===35;
+}
+// Procedural creature sound: a low growl and two short chest thuds, only on this floor.
+let audio35=null,noise35=null;
+function unlock35(){
+ if(layer!==35)return;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ try{
+  if(!audio35){
+   audio35=new AC();
+   noise35=audio35.createBuffer(1,Math.floor(audio35.sampleRate*1.1),audio35.sampleRate);
+   const data=noise35.getChannelData(0);let prev=0;
+   for(let j=0;j<data.length;j++){prev=.68*prev+.32*(Math.random()*2-1);data[j]=prev}
+  }
+  if(audio35.state!=='running')audio35.resume().catch(()=>{});
+ }catch{}
+}
+function growl35(){
+ if(!audio35||audio35.state!=='running'||!noise35)return;
+ try{
+  const c=audio35,t=c.currentTime;
+  const n=c.createBufferSource(),filter=c.createBiquadFilter(),g=c.createGain(),o=c.createOscillator(),og=c.createGain();
+  n.buffer=noise35;filter.type='bandpass';filter.Q.value=.65;filter.frequency.setValueAtTime(260,t);filter.frequency.exponentialRampToValueAtTime(115,t+.85);
+  g.gain.setValueAtTime(.01,t);g.gain.linearRampToValueAtTime(.26,t+.14);g.gain.exponentialRampToValueAtTime(.001,t+1.0);
+  n.connect(filter).connect(g).connect(c.destination);n.start(t);n.stop(t+1.05);
+  o.type='triangle';o.frequency.setValueAtTime(74,t);o.frequency.exponentialRampToValueAtTime(39,t+.85);og.gain.setValueAtTime(.03,t);og.gain.linearRampToValueAtTime(.085,t+.12);og.gain.exponentialRampToValueAtTime(.001,t+.95);o.connect(og).connect(c.destination);o.start(t);o.stop(t+1);
+  for(let i=0;i<2;i++){
+   const start=t+.2+i*.25,th=c.createOscillator(),env=c.createGain();th.frequency.setValueAtTime(92,start);th.frequency.exponentialRampToValueAtTime(37,start+.13);env.gain.setValueAtTime(.11,start);env.gain.exponentialRampToValueAtTime(.001,start+.15);th.connect(env).connect(c.destination);th.start(start);th.stop(start+.16);
+  }
+ }catch{}
+}
+function layoutGorillas35(){
+ const rel=gorD35-distance40;
+ // Open, close and shift as the pair approaches. Near the actual encounter a reachable gap remains.
+ gorGap35=.22+1.13*(.5+.5*Math.cos(rel*.38+.22));
+ gorCenter35=.62*Math.sin(play40*1.65+.7);
+ for(const a of gorillas35)a.x=path40(gorD35)+gorCenter35+a.side*(1.16+gorGap35/2);
+}
+function stepGorillas35(dt){
+ gorD35-=2.8*dt;layoutGorillas35();
+ const rel=gorD35-distance40;
+ if(rel<25&&rel>-4&&(roarClock35<0||play40-roarClock35>2.05)){
+  roarClock35=play40;roarUntil35=play40+1.05;growl35();
+ }
+ if(!gorPassed35&&Math.abs(rel)<1.18){
+  const px=path40(distance40)+lane40;
+  // Their reach and height mean neither ordinary nor high jumps can pass over them.
+  for(const a of gorillas35)if(Math.abs(px-a.x)<1.16+.25){
+   cause39='魔獣ゴリラ';dead=1;clearInput();return;
+  }
+ }
+ if(rel<=-1.18)gorPassed35=true;
+}
+function poseGorillas35(){
+ layoutGorillas35();const rel=gorD35-distance40;
+ for(const a of gorillas35){
+  a.base.visible=a.shadow.visible=rel>-15&&rel<34;
+  a.base.position.set(a.x,0,-gorD35);
+  a.base.rotation.y=Math.PI*1.5;
+  a.shadow.position.set(a.x,.024,-gorD35);a.shadow.rotation.y=Math.PI*1.5;
+  a.pose(play40,play40<roarUntil35);
+ }
+}
 const runner40=group(cave),blue40=group(cave);
 const gaze40=group(torso);gaze40.position.y=.51;
 for(const part of [...torso.children]){
@@ -1274,6 +1402,7 @@ function reset40(){
  resetPair39();
  resetSprint39();
  resetTigers36();
+ resetGorillas35();
  clearInput();resetClimb();ground=true;won=false;dead=spin=buffer=v=u=y=0;
  distance40=lane40=velocity40=play40=turn40=0;enemyLane40=-.6;started40=locked40=false;
  next40=2.2;flight40=-1;star40.visible=guide40.visible=false;
@@ -1303,15 +1432,21 @@ function renderPose40(dt,dir){
  enemy40.legs.forEach((leg,k)=>{leg.rotation.z=(k?1:-1)*Math.sin(phase)*.88;enemy40.arms[k].rotation.z=locked40&&k?2.45:-leg.rotation.z+.3});
  if(layer===37)pose37();
  if(layer===36)poseTigers36();
+ if(layer===35)poseGorillas35();
  const tx=narrowCourse40()?(path40(d-2)+2*path40(d)+path40(d+3))/4+lane40*.2:path40(d+1.8)+lane40*.26;
- const half=Math.max(layer===36?6.9:5.9,6.3*viewH/viewW),aspect=viewW/viewH;
+ const half=Math.max((layer===35||layer===36)?6.9:5.9,6.3*viewH/viewW),aspect=viewW/viewH;
  Object.assign(over,{left:-half*aspect,right:half*aspect,top:half,bottom:-half});over.updateProjectionMatrix();
- const ahead=layer===36?2.8:1.25;
+ const ahead=(layer===35||layer===36)?2.8:1.25;
  over.position.set(tx,17,12-d-ahead);over.lookAt(tx,0,-d-ahead);
  lanterns.forEach((l,i)=>{const j=8*(Math.floor(d/8)+Math.floor(i/2));l.position.set(path40(j)+(i%2?1:-1)*(laneLimit(j)+.46),1.24,-j)});
  fire40.forEach((m,i)=>m.scale.y=.31+.05*Math.sin(clock*14+i));
  $('bar').style.transform='scaleX('+d/routeLength40()+')';$('bar').style.background='#ffca67';
  $('status').textContent=Math.floor(100*d/routeLength40())+' %';
+ if(layer===35){
+  const gap=gorD35-d;
+  $('info').textContent=dead?'魔獣ゴリラに捕まった！':!started40?'魔獣ゴリラ2頭　ジャンプでは越えられない':gorPassed35?'突破！ 光の門へ':gap<4?'隙間へ！':gap<14?'左右に動いて隙間を探せ':'正面から迫るゴリラの動きに注意';
+  return;
+ }
  if(layer===36){
   const a=nextTiger36(),gap=a?a.d-d:Infinity;
   $('info').textContent=dead?'魔獣トラに噛まれた！':!started40?'魔獣トラ2頭が正面から来る　大ジャンプでかわせ':!a?'光の門へ！':!ground?'':gap<=11&&u>=9.8?'今だ！ 大ジャンプ！':gap<=19?'魔獣が迫る！ 自動加速中':'前方に注意　魔獣トラを跳び越えろ';
@@ -1349,6 +1484,7 @@ function step40(dt){
   if(layer===39){checkHurdles39(previousDistance);if(!dead)raidPair39(dt)}
   else if(layer===37)attack37(dt);
   else if(layer===36)stepTigers36(dt);
+  else if(layer===35)stepGorillas35(dt);
   else {
   next40-=dt;
   if(next40<=.85&&!locked40){locked40=true;shotLane40=lane40;turn40=play40;guide40.visible=true}
@@ -1374,6 +1510,7 @@ function step40(dt){
 function setupLayer(){resetClimb();
  if(layer!==39){resetSprint39();resetPair39()}
  if(layer!==36)resetTigers36();
+ if(layer!==35)resetGorillas35();
  gaze40.rotation.y=torso.rotation.y=0;
  for(const m of scarf)m.position.z=0;
  S.add(enemy40.model);enemy40.model.scale.x=1;
@@ -1428,7 +1565,7 @@ $('again').onclick=()=>{
  setupLayer();
 };
 
-onkeydown=e=>{if(won)return;if(e.target?.tagName==='SELECT')return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)buffer=.16}if(e.code==='KeyR'){if(caveCourse40())reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};onkeyup=e=>keys[e.code]=false;
+onkeydown=e=>{if(layer===35)unlock35();if(won)return;if(e.target?.tagName==='SELECT')return;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)buffer=.16}if(e.code==='KeyR'){if(caveCourse40())reset40();else if(mixedMode)mixedSpawn();else if(vertical)shaftSpawn();else spawn(true)}};onkeyup=e=>keys[e.code]=false;
 let pad=$('touch'),active='',pointer=null;
 function press(id){if(active===id)return;if(active){keys[active]=false;$(active).className=''}active=id;if(id){keys[id]=true;$(id).className='down';}}
 for(const type of ['contextmenu','selectstart','dragstart','touchstart']){
@@ -1439,6 +1576,7 @@ function upAxis(e){return rotated?e.clientX:-e.clientY}
 pad.onpointerdown=e=>{
  if(e.button!==0||e.ctrlKey||dead>0||won||!['left','right'].includes(e.target.id))return;
  e.preventDefault();
+ if(layer===35)unlock35();
  releasePad();
  pointer=e.pointerId;touchPointer=e.pointerType==='touch';
  if(touchPointer){try{pad.setPointerCapture(pointer)}catch{}}
