@@ -71,7 +71,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 .travelRide #info{background:#132f50c9;border-radius:12px;padding:5px}.travelRide footer span:first-child{font-size:0}.travelRide footer span:first-child:after{content:"← → 左右　スペース ジャンプ　右で出発";font-size:14px}.travelRide.steer footer span:first-child:after{content:"← → 左右回避　右で出発"}.travelRide.steer #touch button::before{display:none}
 .flight15 #info{background:#132f50a6;border-radius:16px;padding:5px}.flight15 footer span:first-child{font-size:0}.flight15 footer span:first-child:after{content:"← → 旋回　スペース 急上昇";font-size:14px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v01.02.8</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v01.02.9</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <button hidden id=music32 aria-label="環境音と音楽を切り替える">♪ ON</button><div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><div id=mouseMarker aria-hidden="true"></div><script>
@@ -4423,11 +4423,11 @@ function draw15(){
 /* Vehicle trials: 14–9. Shared forward motion, separate courses and cameras. */
 const travelSpec={
  14:{title:'魔獣の森',kind:'horse',view:'side',mode:'log',length:278,speed:13.5,sky:0x92b7a0,ground:0x648054},
- 13:{title:'断崖の山道',kind:'horse',view:'rear',mode:'rock',length:299,speed:13.4,sky:0xb4c6ce,ground:0x8b7964},
- 12:{title:'浮岩の峡谷',kind:'horse',view:'cockpit',mode:'gap',length:311,speed:12.2,sky:0xb5afba,ground:0x88828a},
- 11:{title:'魔の峠',kind:'car',view:'rear',mode:'traffic',length:321,speed:17.1,sky:0x9eb9cd,ground:0x414a50},
- 10:{title:'未来都市の暴走',kind:'car',view:'cockpit',mode:'traffic',length:322,speed:18.5,sky:0x44416b,ground:0x293440},
- 9:{title:'崩壊する高速道路',kind:'car',view:'side',mode:'gap',length:341,speed:18.0,sky:0xe4b18b,ground:0x53585e}
+ 13:{title:'断崖の山道',kind:'horse',view:'rear',mode:'rock',length:299,speed:10.4,sky:0xb4c6ce,ground:0x8b7964},
+ 12:{title:'浮岩の峡谷',kind:'horse',view:'cockpit',mode:'gap',length:311,speed:10.0,sky:0xb5afba,ground:0x88828a},
+ 11:{title:'魔の峠',kind:'car',view:'rear',mode:'traffic',length:321,speed:13.5,sky:0x9eb9cd,ground:0x414a50},
+ 10:{title:'未来都市の暴走',kind:'car',view:'cockpit',mode:'traffic',length:322,speed:13.8,sky:0x44416b,ground:0x293440},
+ 9:{title:'崩壊する高速道路',kind:'car',view:'side',mode:'gap',length:341,speed:14.0,sky:0xe4b18b,ground:0x53585e}
 };
 let travel=null;
 function travelPath(d,c){
@@ -4492,9 +4492,9 @@ function tvSmooth(x){x=tvClamp(x,0,1);return x*x*(3-2*x)}
 function tvDesign(n){
  const c=travelSpec[n],sections=[],hazards=[],gaps=[];
  // Continuous road with variable grade, curvature and width.
- const path=d=>n===14?3.0*Math.sin(d*.068)+1.25*Math.sin(d*.145):n===13?5.8*Math.sin(d*.090)+1.6*Math.sin(d*.177):n===11?5.3*Math.sin(d*.066)+2.0*Math.sin(d*.132):n===9?2.7*Math.sin(d*.069):0;
+ const path=d=>n===14?3.0*Math.sin(d*.068)+1.25*Math.sin(d*.145):n===13?4.8*Math.sin(d*.068)+1.1*Math.sin(d*.137):n===11?4.4*Math.sin(d*.057)+1.3*Math.sin(d*.112):n===9?2.7*Math.sin(d*.069):0;
  const height=d=>n===14?2.65*Math.sin(d*.085)+.85*Math.sin(d*.19):n===13?1.6*Math.sin(d*.055)+.7*Math.sin(d*.145):n===11?1.25*Math.sin(d*.071)+1.05*Math.sin(d*.18):n===9?2.15*Math.sin(d*.058):0;
- const width=d=>n===14?5.0-.75*Math.pow(Math.sin(d*.063),6):n===13?6.4-1.95*Math.pow(Math.sin(d*.083),4):n===11?7.8-3.75*Math.pow(Math.sin(d*.046+.7),10):n===9?6.2-1.4*Math.pow(Math.sin(d*.061),6):6;
+ const width=d=>n===14?5.0-.75*Math.pow(Math.sin(d*.063),6):n===13?8.4-1.4*Math.pow(Math.sin(d*.083),4):n===11?9.0-2.0*Math.pow(Math.sin(d*.046+.7),10):n===9?7.5-1.0*Math.pow(Math.sin(d*.061),6):6;
  function road(a,b){sections.push({a,b,center:path,h:height,w:width,kind:'road'})}
  function ledge(a,b,x,y,w,rough=0){
   sections.push({a,b,center:()=>x,h:d=>y+rough*Math.sin((d-a)*.47),w:()=>w,kind:n===12?'stone':'roof'});
@@ -4505,38 +4505,38 @@ function tvDesign(n){
   [26,51,78,101,129,153,181,203,229,254].forEach((a,i)=>obstacle(a,i%3===1?'rock':'log',i%3===1?(i%2?1.35:-1.35):0,i%3===1?1.25:.65,i%3===1?1.4:9,i%3===1?1.8:1.15));
  }else if(n===13){
   road(-14,c.length+18);
-  [25,47,68,91,116,138,159,184,205,228,252,276].forEach((a,i)=>obstacle(a,i%4===2?'log':'fall',i%4===2?0:(i%2?1.5:-1.5),i%4===2?.65:1.4,i%4===2?8:1.30,i%4===2?1.1:1.65));
+  [29,59,89,120,151,182,213,244,273].forEach((a,i)=>obstacle(a,i%4===2?'log':'fall',i%4===2?0:(i%2?2.1:-2.1),i%4===2?.65:1.25,i%4===2?8:1.12,i%4===2?1.1:1.45));
  }else if(n===12){
-  const ys=[0,.7,1.55,.55,1.75,.9,2.1,1.05,1.8,0.6,1.35,0];
-  const xs=[0,2.1,-1.9,2.5,-2.6,1.7,-2.45,2.15,-1.9,2.4,-1.8,0];
+  const ys=[0,.5,1.05,.45,1.2,.65,1.4,.6,1.25,0.55,.95,0];
+  const xs=[0,1.35,-1.25,1.5,-1.45,1.2,-1.5,1.35,-1.3,1.4,-1.1,0];
   let a=-14;
   for(let i=0;i<xs.length;i++){
    const b=i===0?20:i===xs.length-1?c.length+16:a+(i%2===0?29:15+(i%3));
-   ledge(a,b,xs[i],ys[i],i===0?7:4.4+(i%3)*.35,i===0?.12:.29);
+   ledge(a,b,xs[i],ys[i],i===0?8:6.0+(i%3)*.35,i===0?.12:.20);
    if(i>0&&i<xs.length-1&&i%2===0)obstacle(a+14,'spike',i%4===0?.45:-.45,.75,1.25,1.55);
-   if(i<xs.length-1){const gap=4.2+(i%3)*.65;gaps.push({a:b,b:b+gap});a=b+gap}
+   if(i<xs.length-1){const gap=3.0+(i%3)*.40;gaps.push({a:b,b:b+gap});a=b+gap}
   }
  }else if(n===11){
   road(-14,c.length+18);
-  [23,45,68,92,115,142,167,192,216,241,268,291].forEach((a,i)=>obstacle(a,i%4===2?'bar':'rival',i%2?-1.35:1.35,i%4===2?.65:1.55,i%4===2?9:1.0,i%4===2?1.1:1.25));
+  [28,59,90,121,152,183,214,245,276,302].forEach((a,i)=>obstacle(a,i%4===2?'bar':'rival',i%2?-2.0:2.0,i%4===2?.65:1.35,i%4===2?9:.92,i%4===2?1.1:1.25));
  }else if(n===10){
   // City canyon, elevated approach and successive building roofs.
-  sections.push({a:-14,b:42,center:d=>1.6*Math.sin(d*.075),h:d=>2+8*tvSmooth((d-5)/32),w:()=>6.5,kind:'roof'});
-  const xs=[2.9,-2.5,2.7,-3.1,1.5,-2.1,2.75,-1.8,0],ys=[10.8,12.1,10.7,12.4,11.2,12.6,11.4,12.5,10.8];
-  let a=49;
+  sections.push({a:-14,b:42,center:d=>1.6*Math.sin(d*.075),h:d=>2+8*tvSmooth((d-5)/32),w:()=>8.0,kind:'roof'});
+  const xs=[1.8,-1.6,1.7,-1.9,1.1,-1.5,1.8,-1.2,0],ys=[10.6,11.4,10.6,11.6,10.8,11.7,11.0,11.5,10.8];
+  let a=47;
   gaps.push({a:42,b:a});
   for(let i=0;i<xs.length;i++){
    const b=i===xs.length-1?c.length+20:a+20+i%3*2;
-   ledge(a,b,xs[i],ys[i],6.1+i%3*.4,0);
+   ledge(a,b,xs[i],ys[i],7.4+i%3*.4,0);
    if(i%2===0&&i<xs.length-1)obstacle(a+13,'vent',i%4===0?1.65:-1.65,1.2,1.15,1.6);
-   if(i<xs.length-1){const len=6.5+i%3*.9;gaps.push({a:b,b:b+len});a=b+len}
+   if(i<xs.length-1){const len=4.7+i%3*.55;gaps.push({a:b,b:b+len});a=b+len}
   }
   obstacle(26,'rival',-1.25,1.4,1.0,1.2);
  }else if(n===9){
   let a=-14;
   [34,67,105,143,179,220,264,307].forEach((b,i)=>{
-   road(a,b);const len=7.1+i%3*.9;gaps.push({a:b,b:b+len,collapse:i%2===0});a=b+len;
-   if(i%2===1)obstacle(b-14,'roller',0,1.0,1.1,1.5)
+   road(a,b);const len=4.6+i%3*.55;gaps.push({a:b,b:b+len,collapse:i%2===0});a=b+len;
+   if(i%4===3)obstacle(b-15,'roller',0,1.0,1.0,1.3)
   });road(a,c.length+18);
  }
  return {sections,hazards,gaps,path,height,width};
@@ -4552,15 +4552,15 @@ function tvStrip(sc,s,from,to,color,offset=0,band=1,dy=0,depth=.45){
   for(const k of [-1,1])verts.push(xc+k*w*band,h,-d);
   for(const k of [-1,1])verts.push(xc+k*w*band,h-depth,-d);
  }
- for(let i=0;i<count;i++){const a=i*4,b=a+4;indices.push(a,b,a+1,a+1,b,b+1,a,a+2,b,b,a+2,b+2,a+1,b+1,a+3,a+3,b+1,b+3)}
+ for(let i=0;i<count;i++){const a=i*4,b=a+4;indices.push(a,a+1,b,a+1,b+1,b,a,a+2,b,b,a+2,b+2,a+1,b+1,a+3,a+3,b+1,b+3)}
  indices.push(0,1,2,1,3,2,count*4,count*4+2,count*4+1,count*4+1,count*4+2,count*4+3);
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();
  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.9,side:T.DoubleSide}));sc.add(mesh);return mesh
 }
 function tvMarker(t,d,shade=0xffda65){
  const p=tvSection(t,d);if(!p)return;
- const a=Math.max(p.a,d-.16),b=Math.min(p.b,d+.16);
- if(b>a)tvStrip(t.sc,p,a,b,shade,0,.96,.028,.04)
+ const w=layer===14?.16:.40;const a=Math.max(p.a,d-w),b=Math.min(p.b,d+w);
+ if(b>a){const m=tvStrip(t.sc,p,a,b,shade,0,.96,.055,.04);if(layer!==14){m.material.emissive.setHex(shade);m.material.emissiveIntensity=.28}}
 }
 function tvHazard(t,h,i){
  const sc=t.sc,rock=new T.DodecahedronGeometry(1,0),cone=new T.ConeGeometry(1,1,8);
@@ -4592,8 +4592,8 @@ function tvHazardPose(t,h,i){
  if(h.type==='rival'){
   // Oncoming cars lunge sideways, then retreat. Motion is time-based within the visible encounter.
   const rel=h.at-t.d;at=h.at+tvClamp(rel*.19,-3.0,5.5);
-  lane=h.lane*.52+1.65*Math.sin(t.time*2.1+h.phase);
- }else if(h.type==='roller')lane=1.8*Math.sin(t.time*2.55+i);
+  lane=h.lane*.83+1.10*Math.sin(t.time*1.45+h.phase);
+ }else if(h.type==='roller')lane=1.65*Math.sin(t.time*1.65+i);
  else if(h.type==='fall')lane+=.56*Math.sin((h.at-t.d)*.23+i);
  const s=tvSection(t,at)||tvSection(t,h.at);
  if(!s)return;
@@ -4621,13 +4621,13 @@ function resetTravel(){
   obj(sc,0,layer===10?-8:layer===14?-4.7:-9,-c.length/2,125,.5,c.length+100,layer===10?0x272c42:layer===14?0x536746:0x5e7480);
   for(const [i,p] of t.sections.entries()){
    const roof=p.kind==='roof',stone=p.kind==='stone';
-   tvStrip(sc,p,p.a,p.b,stone?0x8e8582:c.ground,0,1,0,stone?1.2:roof?.65:.75);
+   tvStrip(sc,p,p.a,p.b,stone?0xb9a99a:layer===13?0x9f8261:layer===11?0x505961:layer===10?0x657483:layer===9?0x646c75:c.ground,0,1,0,stone?1.2:roof?.65:.75);
    if(stone){
     // Faceted boulders jut up beneath the actual uneven rock surface.
     for(let d=p.a+1.5;d<p.b;d+=3){
      const w=p.w(d);
-     obj(sc,p.center(d)+(rand(d)-.5)*.55,p.h(d)-2.1,-d,w*.61,2.7,2.2,0x71696a,rock).rotation.y=d*.48;
-     for(const k of [-1,1])obj(sc,p.center(d)+k*w*.43,p.h(d)-.16,-d,.47,.46,1.18,0xa19a96,rock)
+     obj(sc,p.center(d)+(rand(d)-.5)*.55,p.h(d)-3.8,-d,w*.50,2.35,2.0,0x71696a,rock).rotation.y=d*.48;
+     for(const k of [-1,1])obj(sc,p.center(d)+k*w*.43,p.h(d)-.70,-d,.38,.39,1.05,0xa19a96,rock)
     }
    }else if(roof){
     for(let d=p.a+1.5;d<p.b;d+=4){
@@ -4636,9 +4636,9 @@ function resetTravel(){
      for(const k of [-1,1])for(let y=h-2;y>h-9;y-=2.4)glow(sc,p.center(d)+k*p.w(d)*.5,y,-d,.06,.5,l*.7,0x7ab4d3)
     }
    }
-   if(!stone){
-    for(const side of [-1,1])tvStrip(sc,p,p.a,p.b,c.kind==='car'?0xe4d7ac:0xbcb38f,side*.94,.026,.026,.03);
-    if(c.kind==='car')for(let d=p.a+1;d<p.b-1;d+=5)tvStrip(sc,p,d,Math.min(p.b,d+2),0xe9d88e,0,.019,.029,.035)
+   if(!stone||layer===12){
+    for(const side of [-1,1])tvStrip(sc,p,p.a,p.b,layer===14?0xbcb38f:0xf3e9ce,side*.94,layer===14?.026:.045,.048,.03);
+    if(layer!==14)for(let d=p.a+1;d<p.b-1;d+=4){const m=tvStrip(sc,p,d,Math.min(p.b,d+2),0xffe49e,0,.027,.055,.035);m.material.emissive.setHex(0xb98d37);m.material.emissiveIntensity=.22}
    }
    if(layer!==10&&layer!==12&&layer!==14){
     for(let d=p.a+3;d<p.b-1;d+=8){
@@ -4648,7 +4648,7 @@ function resetTravel(){
   }
   // The broken panels in level 9 actually drop as the car approaches.
   for(const g of t.gaps){
-   tvMarker(t,g.a-(c.kind==='horse'?4.0:6.3));tvMarker(t,g.a-.25,0xfd9563);
+   tvMarker(t,g.a-(c.kind==='horse'?3.1:4.8));tvMarker(t,g.a-.25,0xfd9563);
    if(g.collapse){
     g.panels=[];
     const a=tvSection(t,g.a),b=tvSection(t,g.b),len=g.b-g.a;
@@ -4657,17 +4657,17 @@ function resetTravel(){
      const panel=obj(sc,x,y-.24,-d,Math.min(a.w(g.a),b.w(g.b)),.48,len/4+.01,0x61636c);g.panels.push({panel,y,j})
     }
    }
-   if(layer===12||layer===10){
+   if(layer===12||layer===10||layer===9){
     const a=tvSection(t,g.a),b=tvSection(t,g.b);
     const x=b.center(g.b),y=b.h(g.b),w=b.w(g.b);
-    for(const k of [-1,1])glow(sc,x+k*(w*.5-.2),y+.35,-g.b-.4,.18,.7,.18,0x8cffbb)
+    for(const k of [-1,1])glow(sc,x+k*(w*.5-.35),y+.45,-g.b-.55,.25,.9,.25,0x8cffbb);tvMarker(t,g.b+.55,0x8cffbb)
    }
   }
-  for(const [i,h] of t.hazards.entries()){tvHazard(t,h,i);if(h.type==='log'||h.type==='bar'||h.type==='spike')tvMarker(t,h.at-(c.kind==='horse'?6.5:9.0))}
+  for(const [i,h] of t.hazards.entries()){tvHazard(t,h,i);if(h.type==='log'||h.type==='bar'||h.type==='spike')tvMarker(t,h.at-(layer===14?6.5:c.kind==='horse'?5.3:7.0))}
   for(let i=0;i<Math.ceil(c.length/6)+8;i++){
    const d=i*6-12,xx=tvCenter(t,d),h=tvLevel(t,d);
    for(const s of [-1,1]){
-    const a=xx+s*(8+rand(i*2+s)*5),z=-d;
+    const a=xx+s*((layer===14?8:13)+rand(i*2+s)*5),z=-d;
     if(layer===14){
      // The side camera is always on +X: keep every tall tree on the opposite side.
      if(s<0){
@@ -4683,11 +4683,11 @@ function resetTravel(){
      obj(sc,a,ht/2-5,z,4.6,ht,5.2,i%2?0x343a54:0x48445e);
      for(let k=-1;k<ht-5;k+=3)glow(sc,a-s*2.31,k,z,.028,.53,3.9,i%3?0x83c6e3:0xe8b176)
     }else{
-     obj(sc,a,h-4.8,z,3.4,5.0+rand(i*4+s)*5,3.7,layer===12?0x827c80:0x6e787b,rock);
-     if(i%3===0)obj(sc,a+s*8,h-1,z,7,9+rand(i+2)*8,7,0x899496,cone)
+     if(layer!==9||s<0){obj(sc,a,h-7.8,z,3.4,4.0+rand(i*4+s)*3,3.7,layer===12?0x827c80:0x6e787b,rock);
+     if(i%3===0)obj(sc,a+s*9,h-3,z,7,9+rand(i+2)*6,7,0x899496,cone)}
     }
    }
-   if(layer===13||layer===11)obj(sc,xx,h-4.25,-d,4.0,7.6,6.25,0x77716a,rock);
+   if(layer===13||layer===11){const p=tvSection(t,d);if(p)obj(sc,xx,h-5.6,-d,p.w(d)*.45,4.5,3.15,0x77716a,rock)}
    if(layer===9&&i%3===0)obj(sc,xx,h-4.1,-d,1.3,8,1.7,0x77757b);
   }
   const end=tvSection(t,c.length),fx=end.center(c.length),fy=end.h(c.length);
@@ -4738,12 +4738,14 @@ function stepTravel(dt){
  t.d=Math.min(c.length,t.d+t.speed*dt);
  const centerChange=tvCenter(t,t.d)-tvCenter(t,old);
  // Partial assistance on curves; the remaining steering must be done by the player.
- const help=layer===14?.76:layer===13?.47:layer===11?.56:layer===9?.7:0;
- const lateral=c.kind==='horse'?7.5:9.4;
+ const help=layer===14?.76:1;
+ const lateral=layer===14?7.5:c.kind==='horse'?5.5:6.4;
  t.vel+=(dir*lateral-t.vel)*Math.min(1,dt*11);
+ const previousX=t.xx;
  t.xx+=t.vel*dt+centerChange*help;
+ if(layer!==14){const p=tvSection(t,t.d);const edge=p?p.w(t.d)*.5-(c.kind==='car'?.76:.40):1.85;t.xx=tvClamp(t.xx,tvCenter(t,t.d)-edge,tvCenter(t,t.d)+edge)}
  t.bank+=(-dir*.12-t.bank)*dt*7;
- const prevSurface=tvSurface(t,old,t.xx-t.vel*dt-centerChange*help);
+ const prevSurface=tvSurface(t,old,previousX);
  const surface=tvSurface(t,t.d,t.xx);
  if(buffer>0&&!t.air&&!t.fall&&prevSurface!==null){t.air=true;t.vy=c.kind==='horse'?12.6:layer===11?13.0:14.6;t.jumpAge=0;t.yy=prevSurface}
  buffer=0;
@@ -4761,7 +4763,15 @@ function stepTravel(dt){
  for(const g of t.gaps)if(g.panels)for(const p of g.panels){const f=tvClamp((t.d-(g.a-19+p.j*1.15))/9,0,1);p.panel.position.y=p.y-.24-13*f*f;p.panel.rotation.x=f*(p.j%2?-.9:.8)}
  poseTravel();
  const nextGap=t.gaps.find(g=>g.b>=t.d&&g.a-t.d<26),sec=tvSection(t,t.d),edge=sec?sec.w(t.d)*.5-Math.abs(t.xx-sec.center(t.d)):10;
- const hint=!t.go?'右または ↑ で出発':t.why?t.why:nextGap?(layer===12?'次の岩へ斜めにジャンプ！':layer===10?'屋上の端！ 次のビルへ':layer===9&&nextGap.collapse?'前方の路面が崩れる！':'切れ目に注意！'):(edge<.8?'道の端！ 中央へ':layer===14?'坂と急カーブ、障害物に注意':layer===13?'曲がりくねる崖道・落石に注意':layer===11?'走行車と狭い崖道・隆起に注意':'路面と障害物に注意');
+ const nextJump=t.hazards.find(h=>['log','bar','spike'].includes(h.type)&&h.at>=t.d&&h.at-t.d<20);
+ let hint=!t.go?'右または ↑ で出発':t.why?t.why:nextGap?(layer===12?'次の岩へジャンプ！':layer===10?'屋上の端！ 次のビルへ':layer===9&&nextGap.collapse?'前方の路面が崩れる！':'切れ目に注意！'):(edge<.8?'道の端！ 中央へ':layer===14?'坂と急カーブ、障害物に注意':layer===13?'曲がりくねる崖道・落石に注意':layer===11?'走行車と狭い崖道・隆起に注意':'路面と障害物に注意');
+ if(layer!==14&&t.go&&!t.why&&!t.air){
+  const jumpDist=nextGap&&nextGap.a>=t.d?nextGap.a-t.d:Infinity;
+  const barrierDist=nextJump?nextJump.at-t.d:Infinity;
+  if(jumpDist<=(c.kind==='horse'?4.1:6.0)&&jumpDist<=barrierDist)hint='今だ！ ↑ ジャンプ';
+  else if(barrierDist<=(c.kind==='horse'?6.1:8.0))hint='今だ！ ↑ ジャンプ';
+  else if(Math.min(jumpDist,barrierDist)<18)hint='黄色い線で ↑ ジャンプ';
+ }
  $('info').textContent=c.title+'　｜　'+hint;
  $('bar').style.background='#ffe39b';$('bar').style.transform='scaleX('+t.d/c.length+')';$('status').textContent=Math.floor(t.d/c.length*100)+' %';
  if(!dead&&t.d>=c.length&&!t.air){finish();syncMusic32()}
@@ -4769,17 +4779,17 @@ function stepTravel(dt){
 function drawTravel(){
  const t=travel,c=t.c,ratio=viewW/viewH,xx=t.xx,yy=t.yy,lookD=t.d+7;
  if(c.view==='side'){
-  const camera=t.sideCam,hh=Math.max(5.2,8.6/ratio);
+  const camera=t.sideCam,hh=layer===9?Math.max(6.5,10.4/ratio):Math.max(5.2,8.6/ratio);
   Object.assign(camera,{left:-hh*ratio,right:hh*ratio,top:hh,bottom:-hh});
   // Slightly behind the side view so the sharp curves and landing lanes are visible.
-  camera.position.set(xx+19,yy+9.2,-t.d+8);camera.lookAt(tvCenter(t,lookD),yy+1.3,-lookD);camera.updateProjectionMatrix();R.render(t.sc,camera)
+  camera.position.set(xx+19,yy+(layer===9?13.2:9.2),-t.d+8);camera.lookAt(tvCenter(t,lookD),yy+1.3,-lookD);camera.updateProjectionMatrix();R.render(t.sc,camera)
  }else{
   const camera=t.cam;camera.aspect=ratio;
   if(c.view==='rear'){
-   const dist=Math.max(7.8,9.3/ratio);camera.position.set(xx,yy+5.6,-t.d+dist);camera.lookAt(tvCenter(t,t.d+10),tvLevel(t,t.d+10)+.65,-t.d-10)
+   const dist=Math.max(9.5,11.0/ratio);camera.position.set(xx,yy+8.0,-t.d+dist);camera.lookAt(tvCenter(t,t.d+12),tvLevel(t,t.d+12)+.35,-t.d-12)
   }else{
-   const h=c.kind==='horse'?2.43:1.5;
-   camera.position.set(xx,yy+h,-t.d-.32);camera.lookAt(xx+(tvCenter(t,t.d+10)-xx)*.22,yy+h-.9,-t.d-12)
+   const horse=c.kind==='horse',h=horse?5.1:4.5;
+   camera.position.set(xx,yy+h,-t.d+(horse?6.0:5.4));camera.lookAt(tvCenter(t,t.d+11),tvLevel(t,t.d+11)+.2,-t.d-11)
   }
   camera.updateProjectionMatrix();R.render(t.sc,camera)
  }
