@@ -70,7 +70,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 .garden16 #touch button:before{display:none}.garden16 #info{background:#30162dc4;border-radius:12px;padding:5px}.garden16 footer span:first-child{font-size:0}.garden16 footer span:first-child:after{content:"← →　左右の足場へ跳ぶ";font-size:14px}
 .flight15 #info{background:#132f50a6;border-radius:16px;padding:5px}.flight15 footer span:first-child{font-size:0}.flight15 footer span:first-child:after{content:"← → 旋回　スペース 急上昇";font-size:14px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v01.02.3</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v01.02.4</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <button hidden id=music32 aria-label="環境音と音楽を切り替える">♪ ON</button><div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><div id=mouseMarker aria-hidden="true"></div><script>
@@ -638,27 +638,45 @@ function pursuit46(dt){
 
 let chase=false,elapsed47=0,throws47=0;
 const attackTimes=[2.6,5.15,7.4,10.25,12.65];
+const hunterHip=.74;
 const makeHunter=i=>{
  const model=group(),chest=group(model),arms=[],legs=[];
- const blue=i?0x216bcc:0x1552ac,cloth=0x101f40;
- oval(chest,0,.92,0,.26,.38,.22,blue);
- oval(chest,.07,1.42,0,.265,.28,.24,blue);
- oval(chest,.17,1.43,0,.2,.072,.228,0xf6bd91);
- oval(chest,.13,1.31,0,.23,.14,.245,cloth);
+ chest.position.y=hunterHip;
+ const upper=group(chest);upper.position.y=-hunterHip;
+ const blue=i?0x216bcc:0x1552ac,trim=i?0x144c9b:0x103b79,cloth=0x152b4c;
+ // Same adult proportions and short neck as the crimson kunoichi.
+ oval(upper,-.012,.940,0,.141,.180,.150,blue);
+ oval(upper,.012,1.022,0,.139,.125,.170,blue);
+ oval(upper,-.008,.808,0,.128,.111,.136,trim);
  for(const side of [-1,1]){
-  const eye=oval(chest,.22,1.44,.213*side,.035,.014,.009,cloth);
-  eye.rotation.y=side*.35;
+  oval(upper,-.006,1.055,side*.132,.109,.096,.077,blue);
+  const seam=oval(upper,.137,.966,side*.049,.016,.081,.018,trim);seam.rotation.x=side*.43;
  }
- obj(chest,0,.71,0,.49,.11,.42,cloth);
- for(let side of [-1,1]){
-  let leg=group(model);leg.position.set(0,.66,.115*side);
-  oval(leg,0,-.19,0,.135,.23,.12,blue);
-  oval(leg,-.055,-.46,0,.1,.2,.095,cloth);
-  oval(leg,0,-.6,0,.15,.075,.1,cloth);legs.push(leg);
-  let arm=group(chest);arm.position.set(0,1.13,side*.23);
-  oval(arm,0,-.17,0,.108,.21,.095,blue);oval(arm,.09,-.37,0,.105,.17,.09,cloth);arms.push(arm);
+ oval(upper,0,1.166,0,.071,.050,.070,trim);
+ const hood=group(upper);hood.position.set(-.008,1.289,0);hood.scale.setScalar(.88);
+ oval(hood,0,0,0,.118,.127,.110,blue);
+ oval(hood,.094,.022,0,.036,.032,.096,0xe7b28b);
+ oval(hood,.082,-.047,0,.046,.061,.109,trim);
+ for(const side of [-1,1]){
+  const eye=oval(hood,.118,.023,side*.051,.011,.010,.027,cloth);eye.rotation.y=side*.28;
+  const brow=oval(hood,.112,.043,side*.050,.011,.006,.029,cloth);brow.rotation.x=side*.16;
  }
- const flash=obj(chest,.1,1.12,.25,.065,.065,.035,0xffdf7e,ball,false);
+ oval(hood,-.086,.004,0,.038,.089,.100,trim);
+ oval(upper,0,.777,0,.143,.046,.147,trim);
+ oval(upper,.130,.777,.074,.045,.033,.041,blue);
+ for(const side of [-1,1]){
+  const tie=oval(upper,.112,.724,side*.073,.025,.068,.020,trim);tie.rotation.z=side*.32;
+  let leg=group(model);leg.position.set(0,hunterHip,side*.093);
+  oval(leg,0,-.178,0,.087,.203,.081,blue);
+  oval(leg,-.015,-.518,0,.069,.181,.069,trim);
+  oval(leg,.020,-.662,0,.068,.074,.068,cloth);
+  oval(leg,.043,-.687,0,.108,.052,.073,cloth);legs.push(leg);
+  let arm=group(upper);arm.position.set(0,1.065,side*.180);
+  oval(arm,0,-.135,0,.082,.156,.077,blue);
+  oval(arm,.027,-.394,0,.070,.145,.065,trim);
+  oval(arm,.039,-.517,0,.067,.073,.060,cloth);arms.push(arm);
+ }
+ const flash=obj(upper,.10,1.09,.20,.054,.054,.032,0xffdf7e,ball,false);
  return {model,chest,legs,arms,flash};
 };
 const hunters=[0,1].map(makeHunter);
@@ -693,7 +711,7 @@ function run41(dt){
  for(const [i,h] of hunters.entries()){
   if(!h.model.visible)continue;
   const phase=t*(i?16:21),aim=i?!shot41&&gap<13:wait<.65;
-  h.flash.visible=aim;h.chest.position.y=.055*Math.sin(phase*2);
+  h.flash.visible=aim;h.chest.position.y=hunterHip+.055*Math.sin(phase*2);
   h.chest.rotation.z=-.25;
   h.legs.forEach((l,k)=>{l.rotation.z=(k?1:-1)*Math.sin(phase)*.85;h.arms[k].rotation.z=aim&&k?2.25:-l.rotation.z+.24});
   if((i?Math.abs(gap)<.44:x-h.model.position.x<.44)&&y<1.58){fall();return true}
@@ -720,7 +738,7 @@ function pursue(dt){
  for(const [i,h] of hunters.entries()){
   const phase=dist*3.8+i*2,aim=throws47%2===i&&until<.58;
   h.model.position.set(-24.8-1.9*i+dist,0,-.15*i);
-  h.chest.position.y=.045*Math.sin(2*phase);h.chest.rotation.z=-.23;
+  h.chest.position.y=hunterHip+.045*Math.sin(2*phase);h.chest.rotation.z=-.23;
   h.flash.visible=aim;
   h.legs.forEach((l,k)=>{l.rotation.z=(k?1:-1)*Math.sin(phase)*.83;h.arms[k].rotation.z=aim&&k?2.35:-l.rotation.z+.25});
   if(x-h.model.position.x<.48){fall();return true}
@@ -1334,7 +1352,7 @@ function pose37(){
   a.base.position.set(path40(back)+lane37(back,a.side),0,-back);
   a.base.rotation.y=Math.PI/2-Math.atan(slope40(back));
   a.shadow.position.set(a.base.position.x,.026,-back);
-  a.hunter.chest.rotation.z=-.29;a.hunter.chest.position.y=.04*Math.sin(phaseI*2);
+  a.hunter.chest.rotation.z=-.29;a.hunter.chest.position.y=hunterHip+.04*Math.sin(phaseI*2);
   a.hunter.flash.visible=aim37;
   a.hunter.legs.forEach((leg,k)=>{
    leg.rotation.z=(k?1:-1)*Math.sin(phaseI)*.88;
@@ -1588,7 +1606,7 @@ function renderPose40(dt,dir){
  gaze40.rotation.y=look*1.56;torso.rotation.y=look*.77;
  for(const [i,m] of scarf.entries())m.position.z=.09*Math.sin(clock*10-i*.48)-velocity40*.018*i;
  const phase=d*4;
- enemy40.chest.rotation.z=-.29;enemy40.flash.visible=locked40;
+ enemy40.chest.position.y=hunterHip;enemy40.chest.rotation.z=-.29;enemy40.flash.visible=locked40;
  enemy40.legs.forEach((leg,k)=>{leg.rotation.z=(k?1:-1)*Math.sin(phase)*.88;enemy40.arms[k].rotation.z=locked40&&k?2.45:-leg.rotation.z+.3});
  if(layer===37)pose37();
  if(layer===36)poseTigers36();
