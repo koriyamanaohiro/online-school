@@ -70,7 +70,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 .garden16 #touch button:before{display:none}.garden16 #info{background:#30162dc4;border-radius:12px;padding:5px}.garden16 footer span:first-child{font-size:0}.garden16 footer span:first-child:after{content:"← →　左右の足場へ跳ぶ";font-size:14px}
 .flight15 #info{background:#132f50a6;border-radius:16px;padding:5px}.flight15 footer span:first-child{font-size:0}.flight15 footer span:first-child:after{content:"← → 旋回　スペース 急上昇";font-size:14px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v01.02.1</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v01.02.2</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <button hidden id=music32 aria-label="環境音と音楽を切り替える">♪ ON</button><div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><div id=mouseMarker aria-hidden="true"></div><script>
@@ -247,28 +247,59 @@ function advanceBot(dt){
 }
 
 let race=false;
-let hero=group(),red=0xd5102c,dark=0x240f21;
+let hero=group(),red=0xc91e37,dark=0x3d192b;
 const oval=(p,x,y,z,w,h,d,c)=>obj(p,x,y,z,w,h,d,c,ball);
-// Crimson kunoichi: fitted hood, inset eyes, tied sash, no weapons.
-oval(hero,0,.77,0,.185,.31,.15,red);
-oval(hero,-.025,1.205,0,.235,.265,.205,0xc91835);
-oval(hero,.105,1.205,0,.151,.145,.184,0xf4b88e);
-oval(hero,.075,1.105,0,.19,.115,.196,0xb20e2c);
-oval(hero,-.015,1.365,0,.229,.085,.207,0xd51d39);
+// Lean, adult-proportioned kunoichi. The fitted crimson hood exposes only the eyes.
+oval(hero,-.015,.865,0,.145,.238,.143,red);
+oval(hero,.012,.977,0,.135,.128,.167,0xd12a40);
+oval(hero,-.008,.718,0,.124,.129,.125,0xb81931);
 for(const side of [-1,1]){
- const eye=oval(hero,.158,1.237,side*.157,.069,.033,.009,0x35202b);
- eye.rotation.y=side*.35;
- const brow=oval(hero,.147,1.279,side*.157,.074,.012,.009,0x49262a);brow.rotation.z=-.17;
+ oval(hero,-.006,.988,side*.119,.105,.095,.073,0xc51d36);
+ const seam=oval(hero,.138,.894,side*.042,.017,.105,.018,0x9b162b);
+ seam.rotation.x=side*.43;
 }
-oval(hero,-.219,1.37,0,.09,.082,.10,0xa5102b);
-for(let i=0;i<5;i++){const hair=oval(hero,-.27-i*.045,1.36-i*.046,0,.12-i*.012,.095-i*.008,.105-i*.009,0x47242b);hair.rotation.z=.65}
-oval(hero,0,.64,0,.198,.061,.166,0xa30e2a);
-oval(hero,.145,.64,.125,.068,.048,.045,0xe02a43);
-for(const side of [-1,1]){const tie=oval(hero,.12,.57,side*.13,.035,.105,.025,0xc91835);tie.rotation.z=side*.32}
+oval(hero,0,1.155,0,.065,.085,.064,0xb81830);
+const hood=group(hero);hood.position.set(-.008,1.318,0);hood.scale.setScalar(.9);
+oval(hood,0,0,0,.112,.124,.104,0xc51c36);
+// A narrow eye opening, surrounded by the hood and cloth mask.
+oval(hood,.090,.022,0,.035,.032,.091,0xe8b08a);
+oval(hood,.078,-.046,0,.044,.060,.103,0xa91730);
+for(const side of [-1,1]){
+ const eye=oval(hood,.114,.023,side*.049,.011,.010,.026,0x35202b);
+ eye.rotation.x=side*.10;eye.rotation.y=side*.28;
+ const brow=oval(hood,.108,.042,side*.048,.011,.006,.028,0x51202a);
+ brow.rotation.x=side*.16;
+}
+// Fabric folds at the back of the hood, no exposed hair or headgear.
+oval(hood,-.082,.004,0,.036,.086,.094,0xb01730);
+oval(hero,-.084,1.096,0,.075,.054,.098,0xdc263e);
+oval(hero,0,.69,0,.137,.049,.137,0x9b152b);
+oval(hero,.124,.69,.073,.045,.034,.041,0xdb2a41);
+for(const side of [-1,1]){
+ const tie=oval(hero,.106,.638,side*.074,.025,.071,.020,0xb51a32);tie.rotation.z=side*.32;
+}
 let limbs=[],scarf=[];
-for(let s of [-1,1])for(let k of [0,1]){let p=group(hero);p.position.set(0,k?.935:.55,s*(k?.18:.09));let q=group(p);q.position.y=-.26;oval(p,0,-.13,0,.093,.186,.088,red);oval(q,0,-.11,0,.075,.15,.076,dark);if(!k)oval(q,.035,-.238,0,.12,.063,.08,dark);limbs.push({p,q,s,k})}
-for(let i=0;i<8;i++)scarf.push(obj(hero,-.2-i*.113,1,0,.15,.115,.05,0xff162a));
-const torso=group(hero),hip=.55;
+for(let s of [-1,1])for(let k of [0,1]){
+ let p=group(hero);p.position.set(0,k?1.005:.64,s*(k?.165:.085));
+ let q=group(p);q.position.y=k?-.27:-.31;
+ if(k){
+  oval(p,0,-.135,0,.077,.156,.072,red);
+  oval(q,0,-.123,0,.064,.144,.060,0xb71b32);
+  oval(q,.010,-.253,0,.061,.075,.055,dark);
+ }else{
+  oval(p,0,-.151,0,.087,.178,.080,red);
+  oval(q,0,-.133,0,.065,.158,.066,0xb91c34);
+  oval(q,.020,-.258,0,.064,.071,.065,dark);
+  oval(q,.043,-.288,0,.104,.052,.068,dark);
+ }
+ limbs.push({p,q,s,k});
+}
+// Four overlapping, tapered fabric pieces: half the former scarf length.
+for(let i=0;i<4;i++){
+ const m=obj(hero,-.15-i*.113,1.10,0,.15,.100-i*.008,.043,0xe62b44);
+ scarf.push(m);
+}
+const torso=group(hero),hip=.64;
 torso.position.y=hip;
 for(const part of [...hero.children]){
  if(part===torso||scarf.includes(part)||limbs.some(l=>!l.k&&l.p===part))continue;
@@ -3277,7 +3308,7 @@ function step22(dt){
    k.rotation.z=arm?1.14:-.34-1.54*bend;
   }
  }
- scarf.forEach((m,i)=>{m.position.y+=.27*Math.sin(Math.PI*q)*i/7;m.position.z=.09*Math.sin(t22*14-i*.5)});
+ scarf.forEach((m,i)=>{m.position.y+=.27*Math.sin(Math.PI*q)*i/Math.max(1,scarf.length-1);m.position.z=.09*Math.sin(t22*14-i*.5)});
  shadow22.position.set(d22,top22?6.96:.04,0);shadow22.visible=ground&&!dead;
  if(!dead&&traps22.some(o=>d22>o.d-.16&&d22<o.d+o.len+.16&&(o.top?height22-cy:cy)<2.03)){
   dead=1;why22='トゲの手前で重力反転！';clearInput()
