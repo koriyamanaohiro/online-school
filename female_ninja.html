@@ -70,7 +70,7 @@ body.manual #screenFit #stage{width:var(--fit-h,100dvh);height:var(--fit-w,100vw
 .garden16 #touch button:before{display:none}.garden16 #info{background:#30162dc4;border-radius:12px;padding:5px}.garden16 footer span:first-child{font-size:0}.garden16 footer span:first-child:after{content:"← →　左右の足場へ跳ぶ";font-size:14px}
 .flight15 #info{background:#132f50a6;border-radius:16px;padding:5px}.flight15 footer span:first-child{font-size:0}.flight15 footer span:first-child:after{content:"← → 旋回　スペース 急上昇";font-size:14px}
 </style><body><div id="screenFit"><main id="stage">
-<div id=version>v01.01.67</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
+<div id=version>v01.02.1</div><header><div><b>孤独の忍者</b><select id=depth aria-label="遊ぶ層を選択"></select><small>石牢</small><div id=meter><div id=bar></div></div></div><div><span id=status></span><button id=hand>左手用へ</button><button id=reset aria-label="最初から">↻</button></div></header>
 <button hidden id=music32 aria-label="環境音と音楽を切り替える">♪ ON</button><div id=info></div><footer><span>← →　移動　　　スペース　ジャンプ　　壁で反対方向を押すと壁蹴り</span><span>R　この層の最初から</span><div id=touch><button id=left>◀</button><button id=right>▶</button></div></footer>
 <div id=end hidden><h1 id=result></h1><div id=skytext>全50層を抜け、地上へ</div><button id=again>もう一度遊ぶ</button></div>
 </main><aside id="rotate"><i></i><strong>孤独の忍者</strong><p>スマホを横向きにしてください</p><button id="manual">回転ロックのまま横画面で遊ぶ</button></aside></div><div id=mouseMarker aria-hidden="true"></div><script>
@@ -4242,7 +4242,7 @@ function bird15(enemy){
 }
 function build15(){
  if(hawk15)return;
- sky15.background=new T.Color(0x88ceef);sky15.fog=new T.FogExp2(0xffe4cf,.0126);
+ sky15.background=new T.Color(0x625772);sky15.fog=new T.FogExp2(0xa49aa8,.0126);
  sky15.add(new T.HemisphereLight(0xfff7ea,0xadc6ef,1.86));
  const sun=new T.DirectionalLight(0xffdaaa,2.36);sun.position.set(-9,15,3);sky15.add(sun);
  const random=i=>{const n=Math.sin(42.137*i)*39875;return n-Math.floor(n)};
@@ -4252,7 +4252,7 @@ function build15(){
  }
  for(let j=0;j<420;j++){
   const z=30-random(j)*490,a=random(j+886)*168-84;
-  lump(a,-17+random(j+63)*5,z,8+random(j+32)*12,4+random(j+2)*4,9, j%2?0xfff5ee:0xcce0f2);
+  lump(a,-17+random(j+63)*5,z,8+random(j+32)*12,4+random(j+2)*4,9, j%2?0xd4c5d0:0x9da1b6);
   if(j%3===0){
    const c=(j%2?1:-1)*(19+random(j+129)*65),h=4+random(j+523)*28;
    lump(c,h-21,z,7,22,7,0x536887);lump(c,h-6,z,4,7,4,0x638385)
@@ -4262,7 +4262,7 @@ function build15(){
  parts.forEach(([m,c],i)=>{landscape.setMatrixAt(i,m);landscape.setColorAt(i,new T.Color(c))});sky15.add(landscape);
  for(let j=0;j<14;j++){
   const g=group(sky15);g.position.set(j%2?19:-19,12+random(j)*9,-j*33);
-  for(let k=0;k<5;k++)oval(g,k*4-9,random(k+j)*2,0,6,1.2+random(k)*2,4,0xfff7eb)
+  for(let k=0;k<5;k++)oval(g,k*4-9,random(k+j)*2,0,6,1.2+random(k)*2,4,0xb0a2b4)
  }
  hawk15=bird15(false);
  for(const [at,side] of tests15){
